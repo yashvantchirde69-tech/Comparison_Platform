@@ -35,8 +35,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
+  const authSeqRef = React.useRef(0);
+
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      const seq = ++authSeqRef.current;
       setUser(firebaseUser);
       if (!firebaseUser) {
         setProfile(null);
@@ -56,11 +59,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminDocExists = false;
       }
 
+      if (seq !== authSeqRef.current) return;
       setIsAdmin(bootstrapped || adminDocExists);
 
       const userRef = doc(db, 'users', firebaseUser.uid);
       try {
         const snap = await getDoc(userRef);
+        if (seq !== authSeqRef.current) return;
         if (snap.exists()) {
           setProfile(snap.data() as UserProfile);
         } else {
@@ -76,12 +81,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             updatedAt: serverTimestamp(),
           };
           await setDoc(userRef, newProfile);
+          if (seq !== authSeqRef.current) return;
           setProfile({ ...newProfile, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
         }
       } catch (err) {
-        console.warn('Could not sync user profile:', err);
+        if (seq === authSeqRef.current) {
+          console.warn('Could not sync user profile:', err);
+        }
       } finally {
-        setAuthReady(true);
+        if (seq === authSeqRef.current) {
+          setAuthReady(true);
+        }
       }
     });
     return unsub;

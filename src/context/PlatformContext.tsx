@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import {
   fetchPublishedCatalog,
@@ -15,7 +15,9 @@ import {
   upsertWatchHistoryDoc,
   recordRecentlyViewedDoc,
 } from '../services/firestoreService';
+import { CATEGORIES } from '../data/categories';
 import { DEFAULT_SITE_SETTINGS, DEMO_CATALOG_ITEMS, DEMO_OTT_TITLES, DEMO_PROVIDERS } from '../data/demoCatalog';
+import { applyRouteSeo } from '../lib/seo';
 import type {
   AppNotification,
   AppPage,
@@ -103,7 +105,9 @@ interface PlatformContextValue {
   saveCurrentComparison: (customTitle: string, items: CatalogItem[]) => Promise<void>;
   deleteComparison: (id: string) => Promise<void>;
   toggleFavourite: (item: CatalogItem) => Promise<boolean>;
+  removeFavouriteById: (itemId: string) => Promise<void>;
   toggleWatchlist: (title: OttTitle) => Promise<boolean>;
+  removeWatchlistById: (titleId: string) => Promise<void>;
   saveWatchProgress: (title: OttTitle, progressSeconds: number, durationSeconds: number, episodeLabel?: string) => Promise<void>;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
@@ -150,6 +154,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const recentViewWriteCacheRef = useRef<Map<string, number>>(new Map());
+  const pendingOttIdRef = useRef<string | null>(null);
 
   const storageScope = user?.uid ?? 'guest';
   const notifKey = `myplatform:notif:${storageScope}`;
@@ -261,26 +267,74 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     void refreshCatalog();
   }, [refreshCatalog]);
 
-  // Hydrate initial route from URL query params for shareable links & SEO
+  // Sync dynamic document title, description, canonical URL, and social tags
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const p = params.get('page') as AppPage | null;
-    const cat = params.get('category') as CategorySlug | null;
-    const q = params.get('q');
-    const items = params.get('compare');
-    if (p && ['home', 'compare', 'entertainment', 'search', 'about', 'contact', 'account', 'admin'].includes(p)) {
-      setPage(p);
-    }
-    if (cat) setActiveCategory(cat);
-    if (q) setGlobalQuery(q);
-    if (items) {
-      setCompareIds(items.split(',').filter(Boolean).slice(0, 4));
-    }
+    applyRouteSeo(page, activeCategory);
+  }, [page, activeCategory]);
+
+  // Hydrate initial route from URL query params / pathname and handle Back/Forward
+  useEffect(() => {
+    const VALID_PAGES = new Set<AppPage>(['home', 'compare', 'entertainment', 'search', 'about', 'contact', 'account', 'admin']);
+    const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.slug));
+
+    const applyUrl = () => {
+      const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+      const params = new URLSearchParams(window.location.search);
+      const p = params.get('page');
+      const cat = params.get('category');
+      const q = params.get('q');
+      const items = params.get('compare');
+      const ottParam = params.get('ott');
+
+      if (pathname !== '/' && pathname !== '/index.html') {
+        setPage('not-found');
+        return;
+      }
+
+      if (p) {
+        if (VALID_PAGES.has(p as AppPage)) {
+          setPage(p as AppPage);
+        } else {
+          setPage('not-found');
+        }
+      } else {
+        setPage('home');
+      }
+
+      if (cat && VALID_CATEGORIES.has(cat)) {
+        setActiveCategory(cat as CategorySlug);
+      }
+      if (q !== null) setGlobalQuery(q);
+      if (items) {
+        setCompareIds(items.split(',').filter(Boolean).slice(0, 4));
+      } else if (p === 'compare' && !items) {
+        // Leave existing tray intact when navigating back without compare param
+      }
+      if (ottParam) {
+        pendingOttIdRef.current = ottParam;
+      }
+    };
+
+    applyUrl();
+    window.addEventListener('popstate', applyUrl);
+    return () => window.removeEventListener('popstate', applyUrl);
   }, []);
+
+  // Resolve shared OTT title once catalog finishes loading
+  useEffect(() => {
+    const targetId = pendingOttIdRef.current;
+    if (!targetId || ottTitles.length === 0) return;
+    const match = ottTitles.find((t) => t.id === targetId);
+    if (match) {
+      setSelectedOtt(match);
+      pendingOttIdRef.current = null;
+    }
+  }, [ottTitles]);
 
   // Load user private workspace & per-user local activity state when authenticated
   useEffect(() => {
     if (!authReady) return;
+    let cancelled = false;
     setRecentSearches(readJsonStorage<string[]>(searchesKey, []));
     setRecentOttViewed(readJsonStorage<RecentOttEntry[]>(recentOttKey, []));
 
@@ -290,6 +344,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setWatchlist([]);
       setWatchHistory([]);
       setRecentlyViewed([]);
+      setPlayingVideo(null);
+      recentViewWriteCacheRef.current.clear();
       setNotifications(readJsonStorage<AppNotification[]>(notifKey, []));
       return;
     }
@@ -306,6 +362,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     fetchUserWorkspace(user.uid)
       .then((ws) => {
+        if (cancelled) return;
         setSavedComparisons(ws.savedComparisons);
         setFavourites(ws.favourites);
         setWatchlist(ws.watchlist);
@@ -339,7 +396,15 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           writeJsonStorage(notifKey, seeded);
         }
       })
-      .catch((err) => console.warn('Workspace load warning:', err));
+      .catch((err) => {
+        if (!cancelled) {
+          console.warn('Workspace load warning:', err);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [authReady, user, notifKey, searchesKey, recentOttKey]);
 
   const navigate = useCallback(
@@ -349,8 +414,11 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ) => {
       setPage(nextPage);
       const url = new URL(window.location.href);
+      url.pathname = '/';
       url.search = '';
-      if (nextPage !== 'home') url.searchParams.set('page', nextPage);
+      if (nextPage !== 'home' && nextPage !== 'not-found') {
+        url.searchParams.set('page', nextPage);
+      }
       if (opts?.category) {
         setActiveCategory(opts.category);
         url.searchParams.set('category', opts.category);
@@ -365,14 +433,19 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (opts.query.trim()) url.searchParams.set('q', opts.query.trim());
       }
       if (opts?.compareIds) {
-        setCompareIds(opts.compareIds.slice(0, 4));
-        if (opts.compareIds.length) url.searchParams.set('compare', opts.compareIds.slice(0, 4).join(','));
+        const sliced = opts.compareIds.slice(0, 4);
+        setCompareIds(sliced);
+        if (sliced.length) url.searchParams.set('compare', sliced.join(','));
       }
       if (opts?.ottId) {
+        url.searchParams.set('ott', opts.ottId);
         const match = ottTitles.find((t) => t.id === opts.ottId);
         if (match) setSelectedOtt(match);
       }
-      window.history.replaceState({}, '', url.toString());
+      const nextHref = url.toString();
+      if (window.location.href !== nextHref) {
+        window.history.pushState({}, '', nextHref);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [ottTitles]
@@ -422,7 +495,16 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     (item: CatalogItem | null) => {
       setSelectedItem(item);
       if (item && user) {
-        void recordRecentlyViewedDoc(user.uid, item).catch(() => {});
+        const cacheKey = `${user.uid}:${item.id}`;
+        const lastWritten = recentViewWriteCacheRef.current.get(cacheKey) ?? 0;
+        const now = Date.now();
+        // Throttle repeat writes for the same product within 5 minutes to stay well within free-tier quotas
+        if (now - lastWritten > 5 * 60 * 1000) {
+          recentViewWriteCacheRef.current.set(cacheKey, now);
+          void recordRecentlyViewedDoc(user.uid, item).catch(() => {
+            recentViewWriteCacheRef.current.delete(cacheKey);
+          });
+        }
         setRecentlyViewed((prev) => {
           const filtered = prev.filter((r) => r.itemId !== item.id);
           return [
@@ -536,6 +618,16 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [user, savedComparisons, showToast, pushNotification]
   );
 
+  const removeFavouriteById = useCallback(
+    async (itemId: string) => {
+      if (!user) return;
+      await removeFavouriteDoc(user.uid, itemId);
+      setFavourites((prev) => prev.filter((f) => f.itemId !== itemId));
+      showToast('Removed from favourites.');
+    },
+    [user, showToast]
+  );
+
   const toggleFavourite = useCallback(
     async (item: CatalogItem): Promise<boolean> => {
       if (!user) {
@@ -544,9 +636,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       const exists = favourites.some((f) => f.itemId === item.id);
       if (exists) {
-        await removeFavouriteDoc(user.uid, item.id);
-        setFavourites((prev) => prev.filter((f) => f.itemId !== item.id));
-        showToast('Removed from favourites.');
+        await removeFavouriteById(item.id);
         return false;
       }
       await addFavouriteDoc(user.uid, item);
@@ -570,7 +660,17 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
       return true;
     },
-    [user, favourites, showToast, pushNotification]
+    [user, favourites, removeFavouriteById, showToast, pushNotification]
+  );
+
+  const removeWatchlistById = useCallback(
+    async (titleId: string) => {
+      if (!user) return;
+      await removeWatchlistDoc(user.uid, titleId);
+      setWatchlist((prev) => prev.filter((w) => w.titleId !== titleId));
+      showToast('Removed from watchlist.');
+    },
+    [user, showToast]
   );
 
   const toggleWatchlist = useCallback(
@@ -581,9 +681,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       const exists = watchlist.some((w) => w.titleId === title.id);
       if (exists) {
-        await removeWatchlistDoc(user.uid, title.id);
-        setWatchlist((prev) => prev.filter((w) => w.titleId !== title.id));
-        showToast('Removed from watchlist.');
+        await removeWatchlistById(title.id);
         return false;
       }
       await addWatchlistDoc(user.uid, title);
@@ -609,7 +707,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
       return true;
     },
-    [user, watchlist, showToast, pushNotification]
+    [user, watchlist, removeWatchlistById, showToast, pushNotification]
   );
 
   const saveWatchProgress = useCallback(
@@ -643,66 +741,118 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [user]
   );
 
-  return (
-    <PlatformContext.Provider
-      value={{
-        page,
-        activeCategory,
-        brandFilterHint,
-        setBrandFilterHint,
-        globalQuery,
-        navigate,
-        setActiveCategory,
-        setGlobalQuery,
-        catalogItems,
-        ottTitles,
-        providers,
-        siteSettings,
-        catalogLoading,
-        catalogSource,
-        ottSource,
-        refreshCatalog,
-        compareIds,
-        toggleCompare,
-        setCompareIdsDirect,
-        removeCompare,
-        clearCompare,
-        selectedItem,
-        openItemDetail,
-        selectedOtt,
-        openOttDetail,
-        playingVideo,
-        startPlayback,
-        closePlayback,
-        savedComparisons,
-        favourites,
-        watchlist,
-        watchHistory,
-        recentlyViewed,
-        recentOttViewed,
-        recentSearches,
-        recordSearchQuery,
-        clearSearchHistory,
-        notifications,
-        unreadNotificationsCount,
-        pushNotification,
-        markNotificationRead,
-        markAllNotificationsRead,
-        clearNotifications,
-        saveCurrentComparison,
-        deleteComparison,
-        toggleFavourite,
-        toggleWatchlist,
-        saveWatchProgress,
-        authModalOpen,
-        setAuthModalOpen,
-        toast,
-        showToast,
-      }}
-    >
-      {children}
-    </PlatformContext.Provider>
+  const contextValue = useMemo<PlatformContextValue>(
+    () => ({
+      page,
+      activeCategory,
+      brandFilterHint,
+      setBrandFilterHint,
+      globalQuery,
+      navigate,
+      setActiveCategory,
+      setGlobalQuery,
+      catalogItems,
+      ottTitles,
+      providers,
+      siteSettings,
+      catalogLoading,
+      catalogSource,
+      ottSource,
+      refreshCatalog,
+      compareIds,
+      toggleCompare,
+      setCompareIdsDirect,
+      removeCompare,
+      clearCompare,
+      selectedItem,
+      openItemDetail,
+      selectedOtt,
+      openOttDetail,
+      playingVideo,
+      startPlayback,
+      closePlayback,
+      savedComparisons,
+      favourites,
+      watchlist,
+      watchHistory,
+      recentlyViewed,
+      recentOttViewed,
+      recentSearches,
+      recordSearchQuery,
+      clearSearchHistory,
+      notifications,
+      unreadNotificationsCount,
+      pushNotification,
+      markNotificationRead,
+      markAllNotificationsRead,
+      clearNotifications,
+      saveCurrentComparison,
+      deleteComparison,
+      toggleFavourite,
+      removeFavouriteById,
+      toggleWatchlist,
+      removeWatchlistById,
+      saveWatchProgress,
+      authModalOpen,
+      setAuthModalOpen,
+      toast,
+      showToast,
+    }),
+    [
+      page,
+      activeCategory,
+      brandFilterHint,
+      globalQuery,
+      navigate,
+      catalogItems,
+      ottTitles,
+      providers,
+      siteSettings,
+      catalogLoading,
+      catalogSource,
+      ottSource,
+      refreshCatalog,
+      compareIds,
+      toggleCompare,
+      setCompareIdsDirect,
+      removeCompare,
+      clearCompare,
+      selectedItem,
+      openItemDetail,
+      selectedOtt,
+      openOttDetail,
+      playingVideo,
+      startPlayback,
+      closePlayback,
+      savedComparisons,
+      favourites,
+      watchlist,
+      watchHistory,
+      recentlyViewed,
+      recentOttViewed,
+      recentSearches,
+      recordSearchQuery,
+      clearSearchHistory,
+      notifications,
+      unreadNotificationsCount,
+      pushNotification,
+      markNotificationRead,
+      markAllNotificationsRead,
+      clearNotifications,
+      saveCurrentComparison,
+      deleteComparison,
+      toggleFavourite,
+      removeFavouriteById,
+      toggleWatchlist,
+      removeWatchlistById,
+      saveWatchProgress,
+      authModalOpen,
+      toast,
+      showToast,
+    ]
   );
+
+  return <PlatformContext.Provider value={contextValue}>{children}</PlatformContext.Provider>;
 };
 
 export function usePlatform(): PlatformContextValue {

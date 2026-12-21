@@ -92,38 +92,45 @@ export const ContactPage: React.FC = () => {
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
+              <label htmlFor="contact-name" className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
                 Full name
               </label>
               <input
+                id="contact-name"
                 type="text"
+                autoComplete="name"
                 required
+                maxLength={100}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
+                className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
+              <label htmlFor="contact-email" className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
                 Email address
               </label>
               <input
+                id="contact-email"
                 type="email"
+                autoComplete="email"
                 required
+                maxLength={160}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
+                className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
+            <label htmlFor="contact-topic" className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
               Topic
             </label>
             <select
+              id="contact-topic"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
@@ -137,16 +144,18 @@ export const ContactPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
+            <label htmlFor="contact-message" className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
               Message
             </label>
             <textarea
+              id="contact-message"
               required
+              maxLength={1500}
               rows={5}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Share details of your enquiry or data correction..."
-              className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
+              className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
             />
           </div>
 

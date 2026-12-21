@@ -32,7 +32,16 @@ export const PosterCard: React.FC<{
 
   return (
     <article
-      className="group relative rounded-xl overflow-hidden bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700/80 shadow-xs hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer flex flex-col"
+      role="button"
+      tabIndex={0}
+      aria-label={`Open details for ${title.title}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(title);
+        }
+      }}
+      className="group relative rounded-xl overflow-hidden bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700/80 shadow-xs hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
       onClick={() => onSelect(title)}
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden">
@@ -44,6 +53,7 @@ export const PosterCard: React.FC<{
             onError={() => setImgFailed(true)}
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className={`w-full h-full bg-gradient-to-br ${gradient} flex flex-col justify-between p-5`}>

@@ -3,7 +3,7 @@ import { X, Heart, Scale, ExternalLink, Check, Minus, AlertCircle } from 'lucide
 import { usePlatform } from '../context/PlatformContext';
 import { getCategoryBySlug } from '../data/categories';
 import { resolveProductImages } from '../data/productAssets';
-import { formatINR } from '../lib/formatters';
+import { formatINR, formatSpecValue } from '../lib/formatters';
 import { sanitizeUrl } from '../lib/validation';
 import { ProductVisual } from './ProductVisual';
 import { BrandMark } from './BrandMark';
@@ -168,7 +168,7 @@ export const ItemDetailModal: React.FC = () => {
                   <div key={field.key} className="grid grid-cols-12 px-4 py-2.5 text-sm bg-white dark:bg-slate-900">
                     <div className="col-span-5 text-[#64748B] dark:text-slate-400 font-medium">{field.label}</div>
                     <div className="col-span-7 text-[#0F172A] dark:text-slate-100 font-mono tabular-nums text-[13px]">
-                      {value !== undefined && value !== '' ? String(value) : '—'}
+                      {formatSpecValue(value)}
                     </div>
                   </div>
                 );

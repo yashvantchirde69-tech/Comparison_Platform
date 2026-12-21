@@ -231,7 +231,8 @@ export type AppPage =
   | 'about'
   | 'contact'
   | 'account'
-  | 'admin';
+  | 'admin'
+  | 'not-found';
 
 export type NotificationKind = 'compare' | 'favourite' | 'watchlist' | 'playback' | 'account' | 'admin';
 

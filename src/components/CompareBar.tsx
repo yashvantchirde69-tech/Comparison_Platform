@@ -16,7 +16,11 @@ export const CompareBar: React.FC = () => {
   if (selected.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 inset-x-0 z-30 px-4 pointer-events-none animate-fade-up">
+    <div
+      role="region"
+      aria-label="Comparison tray"
+      className="fixed bottom-4 inset-x-0 z-30 px-4 pointer-events-none animate-fade-up"
+    >
       <div className="max-w-4xl mx-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-700 shadow-xl rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pointer-events-auto">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-subtle">
           <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-100 whitespace-nowrap shrink-0 pr-1">

@@ -33,6 +33,7 @@ export const ProductVisual: React.FC<{
             zoomOnHover ? 'group-hover:scale-[1.04]' : ''
           }`}
           loading="lazy"
+          decoding="async"
         />
         <div className="absolute top-2.5 left-2.5 bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs rounded-md p-1 shadow-xs border border-[#E2E8F0]/70 dark:border-slate-700/70">
           <BrandMark name={item.brandOrProvider} size="xs" />

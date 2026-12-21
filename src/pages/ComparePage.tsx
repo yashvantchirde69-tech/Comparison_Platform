@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
 import { CATEGORIES, CATEGORY_GROUPS, getCategoryBySlug } from '../data/categories';
-import { formatINR } from '../lib/formatters';
+import { formatINR, formatSpecValue } from '../lib/formatters';
+import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ProductVisual } from '../components/ProductVisual';
 import { BrandMark } from '../components/BrandMark';
@@ -190,6 +191,8 @@ export const ComparePage: React.FC = () => {
       const label = saveLabel.trim() || `${category.shortName}: ${comparedItems.map((i) => i.brandOrProvider).join(' vs ')}`;
       await saveCurrentComparison(label, comparedItems);
       setSaveLabel('');
+    } catch (err) {
+      showToast(getFriendlyErrorMessage(err, 'Could not save comparison.'));
     } finally {
       setSaving(false);
     }
@@ -332,6 +335,8 @@ export const ComparePage: React.FC = () => {
                   type="text"
                   value={saveLabel}
                   onChange={(e) => setSaveLabel(e.target.value)}
+                  maxLength={140}
+                  aria-label="Optional saved comparison title"
                   placeholder="Optional title"
                   className="w-32 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB]"
                 />
@@ -436,7 +441,7 @@ export const ComparePage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
                 {category.specFields.map((field) => {
-                  const vals = comparedItems.map((i) => String(i.specs[field.key] ?? '—'));
+                  const vals = comparedItems.map((i) => formatSpecValue(i.specs[field.key]));
                   const allSame = vals.every((v) => v === vals[0]);
                   if (diffOnly && allSame) return null;
                   const rowDiff = !allSame && comparedItems.length > 1;
@@ -543,6 +548,8 @@ export const ComparePage: React.FC = () => {
                         setActiveCategory(cmp.categorySlug);
                         setCompareIdsDirect(cmp.itemIds);
                         showToast(`Loaded "${cmp.title}".`);
+                        const el = document.getElementById('comparison-matrix');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
                       }}
                       className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
                     >
@@ -550,9 +557,9 @@ export const ComparePage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void deleteComparison(cmp.id)}
+                      onClick={() => void deleteComparison(cmp.id).catch((e) => showToast(getFriendlyErrorMessage(e)))}
                       aria-label={`Delete ${cmp.title}`}
-                      className="text-[#94A3B8] hover:text-[#DC2626] dark:hover:text-red-400 p-0.5 cursor-pointer"
+                      className="text-[#64748B] hover:text-[#DC2626] dark:hover:text-red-400 p-0.5 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -725,7 +732,7 @@ export const ComparePage: React.FC = () => {
                       <div key={field.key} className="flex items-center justify-between gap-3">
                         <dt className="text-[#64748B] dark:text-slate-400 shrink-0">{field.label}</dt>
                         <dd className="text-[#0F172A] dark:text-slate-100 font-mono tabular-nums truncate text-right">
-                          {String(item.specs[field.key] ?? '—')}
+                          {formatSpecValue(item.specs[field.key])}
                         </dd>
                       </div>
                     ))}

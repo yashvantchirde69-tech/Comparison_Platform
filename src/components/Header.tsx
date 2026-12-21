@@ -45,6 +45,7 @@ export const Header: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => handleNav(item.id)}
                 className={`relative py-1.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer group ${
                   active
@@ -115,6 +116,7 @@ export const Header: React.FC = () => {
             <button
               key={item.id}
               type="button"
+              aria-current={page === item.id ? 'page' : undefined}
               onClick={() => handleNav(item.id)}
               className={`block w-full text-left px-3.5 py-3 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                 page === item.id
@@ -127,6 +129,7 @@ export const Header: React.FC = () => {
           ))}
           <button
             type="button"
+            aria-current={page === 'contact' ? 'page' : undefined}
             onClick={() => handleNav('contact')}
             className={`block w-full text-left px-3.5 py-3 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               page === 'contact'
@@ -139,6 +142,7 @@ export const Header: React.FC = () => {
           {isAdmin && (
             <button
               type="button"
+              aria-current={page === 'admin' ? 'page' : undefined}
               onClick={() => handleNav('admin')}
               className={`block w-full text-left px-3.5 py-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                 page === 'admin'

@@ -213,7 +213,7 @@ export const HomePage: React.FC = () => {
                         setHeroSuggestOpen(false);
                       }}
                       aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -247,7 +247,7 @@ export const HomePage: React.FC = () => {
                             <p className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{s.label}</p>
                             <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{s.sub}</p>
                           </div>
-                          <ArrowUpRight className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
                         </button>
                       ))}
                     </div>
@@ -286,6 +286,8 @@ export const HomePage: React.FC = () => {
                   src={HERO_IMAGE}
                   alt="Smartphone, laptop, tablet, and wireless headphones arranged on a minimalist stone surface"
                   referrerPolicy="no-referrer"
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
               </div>
@@ -377,6 +379,51 @@ export const HomePage: React.FC = () => {
               <span>Browse OTT Hub</span>
               <ArrowRight className="h-4 w-4" />
             </button>
+          </div>
+        </div>
+      </RevealOnScroll>
+
+      {/* How MyPlatform Works */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 sm:p-8 shadow-xs">
+          <div className="mb-6">
+            <p className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 mb-1">
+              How It Works
+            </p>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white">
+              From discovery to decision in three steps
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                step: '01',
+                title: 'Choose a Category or Search',
+                desc: 'Browse 12 comparison categories or run a smart global search across products, telecom plans, subscriptions, movies, and series.',
+              },
+              {
+                step: '02',
+                title: 'Compare Side by Side',
+                desc: 'Add up to four compatible items to compare specifications, INR pricing, lowest-price highlights, pros, and source verification labels.',
+              },
+              {
+                step: '03',
+                title: 'Save & Track in One Workspace',
+                desc: 'Sign in with Firebase Auth to sync saved comparisons, favourites, OTT watchlists, and continue-watching playback history.',
+              },
+            ].map((s) => (
+              <div key={s.step} className="space-y-2">
+                <span className="font-mono text-xs font-bold text-[#2563EB] dark:text-blue-400 tracking-wider">
+                  STEP {s.step}
+                </span>
+                <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">
+                  {s.title}
+                </h3>
+                <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
+                  {s.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </RevealOnScroll>
@@ -674,10 +721,15 @@ export const HomePage: React.FC = () => {
         <div className="divide-y divide-[#E2E8F0] dark:divide-slate-800 border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl overflow-hidden">
           {FAQS.map((faq, idx) => {
             const expanded = openFaq === idx;
+            const panelId = `faq-panel-${idx}`;
+            const btnId = `faq-btn-${idx}`;
             return (
               <div key={faq.q}>
                 <button
+                  id={btnId}
                   type="button"
+                  aria-expanded={expanded}
+                  aria-controls={panelId}
                   onClick={() => setOpenFaq(expanded ? null : idx)}
                   className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                 >
@@ -689,7 +741,12 @@ export const HomePage: React.FC = () => {
                   )}
                 </button>
                 {expanded && (
-                  <div className="px-6 pb-5 text-sm text-[#64748B] dark:text-slate-300 leading-relaxed animate-page-in">
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={btnId}
+                    className="px-6 pb-5 text-sm text-[#64748B] dark:text-slate-300 leading-relaxed animate-page-in"
+                  >
                     {faq.a}
                   </div>
                 )}
@@ -762,7 +819,14 @@ const CatalogPreviewCard: React.FC<{
 }> = ({ item, meta, inCompare, onCompare, onOpen }) => (
   <article className="group bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between hover:border-[#2563EB]/45 dark:hover:border-blue-500/50 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
     <div>
-      <ProductVisual item={item} className="h-32 mb-3.5" />
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`View details for ${item.title}`}
+        className="w-full text-left cursor-pointer block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
+      >
+        <ProductVisual item={item} className="h-32 mb-3.5" />
+      </button>
       <p className="text-xs text-[#64748B] dark:text-slate-400 mb-1">
         {item.brandOrProvider}
         {item.isDemo ? ' · Demo Data' : ''}

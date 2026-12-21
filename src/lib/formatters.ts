@@ -27,9 +27,19 @@ export function formatSeconds(seconds: number): string {
 }
 
 export function toCsvCell(val: unknown): string {
-  const str = String(val ?? '');
+  let str = String(val ?? '');
+  // Neutralize spreadsheet formula injection when exported CSVs are opened in Excel/Sheets
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   const escaped = str.replace(/"/g, '""');
   return `"${escaped}"`;
+}
+
+export function formatSpecValue(val: unknown): string {
+  if (val === undefined || val === null || val === '') return '—';
+  if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+  return String(val);
 }
 
 export function exportToCsv(filename: string, headers: string[], rows: unknown[][]): void {

@@ -71,6 +71,67 @@ export const AboutPage: React.FC = () => {
         })}
       </div>
 
+      <RevealOnScroll delayMs={100}>
+        <section className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 sm:p-8 shadow-xs space-y-5">
+          <div>
+            <p className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 mb-1">
+              Product Walkthrough
+            </p>
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
+              Core Platform Modules & Demo Flow
+            </h2>
+            <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1">
+              Explore how each module connects inside the single MyPlatform web application.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            {[
+              {
+                title: '1. ComparePlan (12 Categories)',
+                desc: 'Filter and compare smartphones, recharge plans, broadband, OTT subscriptions, laptops, credit cards, insurance, and appliances.',
+                action: 'Open ComparePlan',
+                onClick: () => navigate('compare', { category: 'smartphones' }),
+              },
+              {
+                title: '2. OTT Entertainment Hub',
+                desc: 'Browse authorized demo movies and series, manage a personal watchlist, and test resume playback progress tracking.',
+                action: 'Browse OTT Hub',
+                onClick: () => navigate('entertainment'),
+              },
+              {
+                title: '3. Smart Global Search',
+                desc: 'Search across categories, product specifications, brands, and entertainment titles with live suggestions and recent history.',
+                action: 'Open Search',
+                onClick: () => navigate('search'),
+              },
+              {
+                title: '4. User Workspace & Admin Console',
+                desc: 'Signed-in users manage saved comparisons, favourites, and activity feeds; authorized admins oversee catalog, CSV import/export, enquiries, and analytics.',
+                action: 'View Account',
+                onClick: () => navigate('account'),
+              },
+            ].map((step) => (
+              <div
+                key={step.title}
+                className="border border-[#E2E8F0] dark:border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-3 bg-[#F8FAFC] dark:bg-slate-800/40"
+              >
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">{step.title}</h3>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1.5 leading-relaxed">{step.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={step.onClick}
+                  className="self-start text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  {step.action} →
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      </RevealOnScroll>
+
       <RevealOnScroll delayMs={120}>
         <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
           <div>

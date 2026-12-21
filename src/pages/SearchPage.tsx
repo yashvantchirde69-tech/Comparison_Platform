@@ -200,14 +200,14 @@ export const SearchPage: React.FC = () => {
               }}
               placeholder="Try: Jio 5G, Apple, 100 Mbps, Netflix, HDFC, Hindi thriller..."
               aria-label="Global search"
-              className="w-full pl-10 pr-10 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] dark:focus:border-blue-500"
+              className="w-full pl-10 pr-10 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] dark:focus:border-blue-500"
             />
             {globalQuery && (
               <button
                 type="button"
                 onClick={handleClear}
                 aria-label="Clear search query"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -242,7 +242,7 @@ export const SearchPage: React.FC = () => {
                       <p className="text-sm font-medium text-[#0F172A] dark:text-white truncate">{s.label}</p>
                       <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{s.sublabel}</p>
                     </div>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
                   </button>
                 ))}
               </div>
@@ -399,6 +399,7 @@ export const SearchPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openItemDetail(item)}
+                        aria-label={`View details for ${item.title}`}
                         className="w-full text-left cursor-pointer"
                       >
                         <ProductVisual item={item} className="h-36 mb-3.5" />

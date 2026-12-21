@@ -41,8 +41,8 @@ export const AccountPage: React.FC = () => {
     catalogItems,
     ottTitles,
     deleteComparison,
-    toggleFavourite,
-    toggleWatchlist,
+    removeFavouriteById,
+    removeWatchlistById,
     navigate,
     openItemDetail,
     openOttDetail,
@@ -66,53 +66,20 @@ export const AccountPage: React.FC = () => {
     }
   }, [profile]);
 
-  if (!user) {
-    return (
-      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <div className="h-12 w-12 rounded-xl bg-[#DBEAFE] dark:bg-blue-900/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mx-auto">
-          <User className="h-6 w-6" />
-        </div>
-        <h1 className="text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
-          Your MyPlatform Account
-        </h1>
-        <p className="text-sm text-[#64748B] dark:text-slate-400">
-          Sign in to manage saved comparisons, favourite products, OTT watchlists, and playback history across sessions.
-        </p>
-        <button
-          type="button"
-          onClick={() => setAuthModalOpen(true)}
-          className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-        >
-          Sign In / Create Account
-        </button>
-      </div>
-    );
-  }
+  const resolveResumeUrl = React.useCallback(
+    (titleObj: (typeof ottTitles)[number], episodeLabel?: string) => {
+      if (episodeLabel && titleObj.episodes?.length) {
+        const ep = titleObj.episodes.find((e) => e.title === episodeLabel);
+        if (ep?.videoUrl) return ep.videoUrl;
+      }
+      return titleObj.videoUrl;
+    },
+    []
+  );
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr('');
-    const parsed = profileSchema.safeParse({
-      displayName,
-      preferredCity: city,
-      preferredLanguage: language,
-    });
-    if (!parsed.success) {
-      setErr(parsed.error.issues[0]?.message || 'Invalid profile fields.');
-      return;
-    }
-    setSaving(true);
-    try {
-      await updateUserProfile(parsed.data);
-      showToast('Profile updated.');
-    } catch (error) {
-      setErr(getFriendlyErrorMessage(error));
-    } finally {
-      setSaving(false);
-    }
-  };
-
+  // Must stay above any conditional return to satisfy React Rules of Hooks
   const activityFeed = React.useMemo(() => {
+    if (!user) return [];
     const events: {
       id: string;
       label: string;
@@ -168,7 +135,7 @@ export const AccountPage: React.FC = () => {
         ts: toTimestampMillis(wh.updatedAt) ?? 0,
         onClick: () => {
           const full = ottTitles.find((t) => t.id === wh.titleId);
-          if (full) startPlayback(full, full.videoUrl, wh.episodeLabel, wh.progressSeconds);
+          if (full) startPlayback(full, resolveResumeUrl(full, wh.episodeLabel), wh.episodeLabel, wh.progressSeconds);
         },
       });
     }
@@ -185,7 +152,63 @@ export const AccountPage: React.FC = () => {
     }
 
     return events.sort((a, b) => b.ts - a.ts).slice(0, 20);
-  }, [savedComparisons, favourites, watchlist, watchHistory, notifications, catalogItems, ottTitles, navigate, openItemDetail, openOttDetail, startPlayback]);
+  }, [user, savedComparisons, favourites, watchlist, watchHistory, notifications, catalogItems, ottTitles, navigate, openItemDetail, openOttDetail, startPlayback, resolveResumeUrl]);
+
+  if (!user) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+        <div className="h-12 w-12 rounded-xl bg-[#DBEAFE] dark:bg-blue-900/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mx-auto">
+          <User className="h-6 w-6" />
+        </div>
+        <h1 className="text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+          Your MyPlatform Account
+        </h1>
+        <p className="text-sm text-[#64748B] dark:text-slate-400">
+          Sign in to manage saved comparisons, favourite products, OTT watchlists, and playback history across sessions.
+        </p>
+        <button
+          type="button"
+          onClick={() => setAuthModalOpen(true)}
+          className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+        >
+          Sign In / Create Account
+        </button>
+      </div>
+    );
+  }
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    const parsed = profileSchema.safeParse({
+      displayName,
+      preferredCity: city,
+      preferredLanguage: language,
+    });
+    if (!parsed.success) {
+      setErr(parsed.error.issues[0]?.message || 'Invalid profile fields.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateUserProfile(parsed.data);
+      showToast('Profile updated.');
+    } catch (error) {
+      setErr(getFriendlyErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await logout();
+      showToast('Signed out.');
+      navigate('home');
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error, 'Could not sign out cleanly.'));
+    }
+  };
 
   const navItems: { id: Tab; label: string; count?: number; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'comparisons', label: 'Saved Comparisons', count: savedComparisons.length, icon: Scale },
@@ -238,10 +261,7 @@ export const AccountPage: React.FC = () => {
           )}
           <button
             type="button"
-            onClick={() => {
-              void logout();
-              navigate('home');
-            }}
+            onClick={() => void handleSignOut()}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
@@ -464,9 +484,7 @@ export const AccountPage: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (fullItem) void toggleFavourite(fullItem);
-                            }}
+                            onClick={() => void removeFavouriteById(fav.itemId).catch((e) => showToast(getFriendlyErrorMessage(e)))}
                             className="text-xs text-[#DC2626] dark:text-red-400 hover:underline cursor-pointer"
                           >
                             Remove
@@ -518,7 +536,7 @@ export const AccountPage: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => fullTitle && void toggleWatchlist(fullTitle)}
+                            onClick={() => void removeWatchlistById(wl.titleId).catch((e) => showToast(getFriendlyErrorMessage(e)))}
                             className="text-xs text-[#DC2626] dark:text-red-400 hover:underline cursor-pointer"
                           >
                             Remove
@@ -567,9 +585,10 @@ export const AccountPage: React.FC = () => {
                             type="button"
                             onClick={() =>
                               fullTitle &&
-                              startPlayback(fullTitle, fullTitle.videoUrl, h.episodeLabel, h.progressSeconds)
+                              startPlayback(fullTitle, resolveResumeUrl(fullTitle, h.episodeLabel), h.episodeLabel, h.progressSeconds)
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg shrink-0 transition-colors cursor-pointer"
+                            disabled={!fullTitle}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg shrink-0 transition-colors cursor-pointer disabled:opacity-50"
                           >
                             <Play className="h-3.5 w-3.5 fill-current" />
                             <span>Resume</span>
@@ -744,34 +763,39 @@ export const AccountPage: React.FC = () => {
             >
               <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">Profile Preferences</h2>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
+                <label htmlFor="profile-display-name" className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
                   Display name
                 </label>
                 <input
+                  id="profile-display-name"
                   type="text"
                   required
+                  maxLength={100}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
+                <label htmlFor="profile-city" className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
                   Preferred city (India)
                 </label>
                 <input
+                  id="profile-city"
                   type="text"
+                  maxLength={80}
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Mumbai, Bengaluru, Delhi..."
-                  className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
+                  className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
+                <label htmlFor="profile-language" className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5">
                   Preferred language
                 </label>
                 <select
+                  id="profile-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"

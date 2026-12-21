@@ -101,7 +101,7 @@ export const EntertainmentPage: React.FC = () => {
             <p className="text-xs text-slate-300">{featured.genres.join(' · ')} {featured.ratingLabel ? `· ${featured.ratingLabel}` : ''}</p>
             <p className="text-sm text-white/85 leading-relaxed max-w-xl">{featured.synopsis}</p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              {featured.videoUrl && (
+              {sanitizeUrl(featured.videoUrl) && (
                 <button
                   type="button"
                   onClick={() => startPlayback(featured, featured.videoUrl)}
@@ -167,10 +167,16 @@ export const EntertainmentPage: React.FC = () => {
                 <button
                   key={entry.titleId}
                   type="button"
+                  disabled={!titleObj}
                   onClick={() => {
-                    if (titleObj) startPlayback(titleObj, titleObj.videoUrl, entry.episodeLabel, entry.progressSeconds);
+                    if (!titleObj) return;
+                    const epMatch =
+                      entry.episodeLabel && titleObj.episodes?.length
+                        ? titleObj.episodes.find((e) => e.title === entry.episodeLabel)
+                        : undefined;
+                    startPlayback(titleObj, epMatch?.videoUrl || titleObj.videoUrl, entry.episodeLabel, entry.progressSeconds);
                   }}
-                  className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 rounded-xl p-4 cursor-pointer transition-all hover:-translate-y-0.5"
+                  className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 rounded-xl p-4 cursor-pointer transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <p className="text-xs text-[#64748B] dark:text-slate-400">{entry.episodeLabel || (entry.type === 'series' ? 'Web Series' : 'Movie')}</p>
                   <p className="text-sm font-semibold text-[#0F172A] dark:text-white truncate mt-0.5">{entry.title}</p>
@@ -270,6 +276,7 @@ export const EntertainmentPage: React.FC = () => {
                 type="text"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
+                aria-label="Search movies and web series"
                 placeholder="Search titles or language..."
                 className="w-full sm:w-60 pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB]"
               />

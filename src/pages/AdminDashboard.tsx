@@ -34,7 +34,7 @@ import { useTheme } from '../context/ThemeContext';
 import { CATEGORIES, getCategoryBySlug } from '../data/categories';
 import { formatINR, formatRelativeTime, exportToCsv, toTimestampMillis } from '../lib/formatters';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
-import { sanitizeUrl } from '../lib/validation';
+import { sanitizeUrl, catalogItemSchema, ottTitleSchema } from '../lib/validation';
 import { BrandMark } from '../components/BrandMark';
 import { AnimatedCounter, Breadcrumbs } from '../components/MotionPrimitives';
 import {
@@ -68,6 +68,36 @@ import type {
 
 type AdminTab = 'overview' | 'catalog' | 'providers' | 'ott' | 'users' | 'enquiries' | 'logs' | 'settings';
 
+function parseCsvLine(line: string): string[] {
+  const fields: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      fields.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  fields.push(current);
+  return fields;
+}
+
 export const AdminDashboard: React.FC = () => {
   const { user, isAdmin } = useAuth();
   const { theme } = useTheme();
@@ -100,6 +130,7 @@ export const AdminDashboard: React.FC = () => {
   const [editingItem, setEditingItem] = useState<{ item: CatalogItem; isNew: boolean } | null>(null);
   const [editingOtt, setEditingOtt] = useState<{ entry: OttTitle; isNew: boolean } | null>(null);
   const [editingProvider, setEditingProvider] = useState<{ provider: ProviderRecord; isNew: boolean } | null>(null);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<SiteSettings>(siteSettings);
 
   useEffect(() => {
@@ -272,7 +303,9 @@ export const AdminDashboard: React.FC = () => {
       setEditingItem(null);
       await Promise.all([loadAdminData(), refreshCatalog()]);
     } catch (err) {
-      setError(getFriendlyErrorMessage(err));
+      const msg = getFriendlyErrorMessage(err);
+      setError(msg);
+      throw new Error(msg);
     }
   };
 
@@ -280,7 +313,32 @@ export const AdminDashboard: React.FC = () => {
     setError('');
     try {
       await deleteCatalogItem(item.id, item.title, user.uid, user.email || 'admin');
+      setConfirmDeleteKey(null);
       showToast('Listing deleted.');
+      await Promise.all([loadAdminData(), refreshCatalog()]);
+    } catch (err) {
+      setError(getFriendlyErrorMessage(err));
+    }
+  };
+
+  const handleDeleteProvider = async (p: ProviderRecord) => {
+    setError('');
+    try {
+      await deleteProvider(p.id, p.name, user.uid, user.email || 'admin');
+      setConfirmDeleteKey(null);
+      showToast('Provider deleted.');
+      await Promise.all([loadAdminData(), refreshCatalog()]);
+    } catch (err) {
+      setError(getFriendlyErrorMessage(err));
+    }
+  };
+
+  const handleDeleteOtt = async (o: OttTitle) => {
+    setError('');
+    try {
+      await deleteOttTitle(o.id, o.title, user.uid, user.email || 'admin');
+      setConfirmDeleteKey(null);
+      showToast('OTT title deleted.');
       await Promise.all([loadAdminData(), refreshCatalog()]);
     } catch (err) {
       setError(getFriendlyErrorMessage(err));
@@ -319,34 +377,46 @@ export const AdminDashboard: React.FC = () => {
       }
       const rows = lines.slice(1).slice(0, 20);
       let imported = 0;
+      let skipped = 0;
       for (const row of rows) {
-        const cols = row.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)?.map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
-        if (cols.length < 4) continue;
-        const categorySlug = (cols[0] || 'smartphones').trim() as CategorySlug;
-        const title = (cols[1] || '').trim();
-        const brandOrProvider = (cols[2] || '').trim();
-        const priceInr = Number(cols[3]) || 0;
-        if (!title || !brandOrProvider) continue;
+        const cols = parseCsvLine(row).map((c) => c.trim());
+        if (cols.length < 4) {
+          skipped++;
+          continue;
+        }
+        const rawCategory = cols[0] || 'smartphones';
+        const categorySlug = (CATEGORIES.some((c) => c.slug === rawCategory) ? rawCategory : 'smartphones') as CategorySlug;
+        const rawPrice = Number(cols[3]);
+        const statusRaw = cols[5] === 'verified' ? 'verified' : cols[5] === 'pending' ? 'pending' : 'demo';
+        const candidate = {
+          categorySlug,
+          title: cols[1] || '',
+          brandOrProvider: cols[2] || '',
+          priceInr: Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : -1,
+          priceUnit: cols[4] || '',
+          summary: cols[8] || `${cols[2] || ''} ${cols[1] || ''}`.trim(),
+          pros: [] as string[],
+          cons: [] as string[],
+          tags: ['CSV Import'],
+          sourceName: cols[7] || 'Admin CSV Import',
+          lastVerifiedDate: new Date().toISOString().slice(0, 10),
+          applicableLocation: 'Pan India',
+          verificationStatus: statusRaw as 'demo' | 'verified' | 'pending',
+          isDemo: statusRaw !== 'verified',
+          isPublished: cols[6] !== 'false',
+          popularity: 50,
+        };
+        const parsed = catalogItemSchema.safeParse(candidate);
+        if (!parsed.success) {
+          skipped++;
+          continue;
+        }
         await upsertCatalogItem(
           {
+            ...parsed.data,
             id: '',
-            categorySlug: CATEGORIES.some((c) => c.slug === categorySlug) ? categorySlug : 'smartphones',
-            title,
-            brandOrProvider,
-            priceInr,
-            priceUnit: cols[4] || '',
-            summary: cols[8] || `${brandOrProvider} ${title}`,
-            pros: [],
-            cons: [],
+            categorySlug,
             specs: {},
-            tags: ['CSV Import'],
-            sourceName: cols[7] || 'Admin CSV Import',
-            lastVerifiedDate: new Date().toISOString().slice(0, 10),
-            applicableLocation: 'Pan India',
-            verificationStatus: cols[5] === 'verified' ? 'verified' : cols[5] === 'pending' ? 'pending' : 'demo',
-            isDemo: cols[5] !== 'verified',
-            isPublished: cols[6] !== 'false',
-            popularity: 50,
             createdBy: user.uid,
           },
           true,
@@ -355,8 +425,18 @@ export const AdminDashboard: React.FC = () => {
         );
         imported++;
       }
-      showToast(`Imported ${imported} listings into Firestore.`);
-      await Promise.all([loadAdminData(), refreshCatalog()]);
+      if (imported === 0 && skipped > 0) {
+        setError(`No valid rows imported (${skipped} row${skipped === 1 ? '' : 's'} skipped). Check required columns: categorySlug, title, brandOrProvider, priceInr.`);
+      } else {
+        showToast(
+          skipped > 0
+            ? `Imported ${imported} listing${imported === 1 ? '' : 's'} (${skipped} invalid skipped).`
+            : `Imported ${imported} listing${imported === 1 ? '' : 's'} into Firestore.`
+        );
+      }
+      if (imported > 0) {
+        await Promise.all([loadAdminData(), refreshCatalog()]);
+      }
     } catch (err) {
       setError(getFriendlyErrorMessage(err));
     } finally {
@@ -439,7 +519,11 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    setTab(t.id);
+                    setConfirmDeleteKey(null);
+                  }}
                   className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#DBEAFE] dark:bg-blue-900/40 text-[#1D4ED8] dark:text-blue-300'
@@ -453,7 +537,7 @@ export const AdminDashboard: React.FC = () => {
                   {typeof t.count === 'number' && (
                     <span
                       className={`font-mono text-[11px] tabular-nums ${
-                        active ? 'text-[#1D4ED8] dark:text-blue-300' : 'text-[#94A3B8] dark:text-slate-500'
+                        active ? 'text-[#1D4ED8] dark:text-blue-300' : 'text-[#64748B] dark:text-slate-400'
                       }`}
                     >
                       {t.count}
@@ -717,7 +801,7 @@ export const AdminDashboard: React.FC = () => {
                             <span className="font-semibold text-[#0F172A] dark:text-slate-100">{l.action}</span>
                             <span className="text-[#64748B] dark:text-slate-400"> · {l.summary}</span>
                           </div>
-                          <span className="font-mono text-[11px] text-[#94A3B8] dark:text-slate-500 shrink-0">
+                          <span className="font-mono text-[11px] text-[#64748B] dark:text-slate-400 shrink-0">
                             {formatRelativeTime(l.createdAt)}
                           </span>
                         </div>
@@ -741,6 +825,7 @@ export const AdminDashboard: React.FC = () => {
                   <select
                     value={catFilter}
                     onChange={(e) => setCatFilter(e.target.value)}
+                    aria-label="Filter listings by category"
                     className="px-3 py-2 text-xs bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg"
                   >
                     <option value="all">All 12 Categories</option>
@@ -752,8 +837,9 @@ export const AdminDashboard: React.FC = () => {
                     type="text"
                     value={searchItem}
                     onChange={(e) => setSearchItem(e.target.value)}
+                    aria-label="Search catalog listings"
                     placeholder="Search title or brand..."
-                    className="px-3 py-2 text-xs bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg w-52"
+                    className="px-3 py-2 text-xs bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg w-52"
                   />
                 </div>
 
@@ -844,7 +930,7 @@ export const AdminDashboard: React.FC = () => {
                           <td className="p-3.5 text-[#64748B] dark:text-slate-400">
                             {item.isPublished ? 'Published' : 'Hidden'} · {item.verificationStatus}
                           </td>
-                          <td className="p-3.5 text-right whitespace-nowrap space-x-3">
+                          <td className="p-3.5 text-right whitespace-nowrap space-x-2.5">
                             <button
                               type="button"
                               onClick={() => setEditingItem({ item, isNew: false })}
@@ -853,14 +939,33 @@ export const AdminDashboard: React.FC = () => {
                             >
                               <Pencil className="h-3.5 w-3.5 inline" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteItem(item)}
-                              className="text-[#DC2626] dark:text-red-400 hover:underline cursor-pointer"
-                              aria-label={`Delete ${item.title}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 inline" />
-                            </button>
+                            {confirmDeleteKey === `item:${item.id}` ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteItem(item)}
+                                  className="px-2 py-0.5 text-[11px] font-semibold bg-[#DC2626] text-white rounded cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteKey(null)}
+                                  className="px-1.5 py-0.5 text-[11px] text-[#64748B] dark:text-slate-300 hover:underline cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteKey(`item:${item.id}`)}
+                                className="text-[#DC2626] dark:text-red-400 hover:underline cursor-pointer"
+                                aria-label={`Delete ${item.title}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 inline" />
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -900,37 +1005,61 @@ export const AdminDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
-                    {providers.map((p) => (
-                      <tr key={p.id} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
-                        <td className="p-3.5">
-                          <BrandMark name={p.name} size="xs" showLabel />
-                        </td>
-                        <td className="p-3.5 text-[#64748B] dark:text-slate-400 capitalize">{p.providerType}</td>
-                        <td className="p-3.5 text-[#64748B] dark:text-slate-400 truncate max-w-[200px]">{p.websiteUrl || '—'}</td>
-                        <td className="p-3.5 text-[#475569] dark:text-slate-300">{p.isActive ? 'Active' : 'Inactive'}</td>
-                        <td className="p-3.5 text-right space-x-3">
-                          <button
-                            type="button"
-                            onClick={() => setEditingProvider({ provider: p, isNew: false })}
-                            className="text-[#2563EB] dark:text-blue-400 cursor-pointer"
-                            aria-label={`Edit ${p.name}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5 inline" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await deleteProvider(p.id, p.name, user.uid, user.email || 'admin');
-                              await Promise.all([loadAdminData(), refreshCatalog()]);
-                            }}
-                            className="text-[#DC2626] dark:text-red-400 cursor-pointer"
-                            aria-label={`Delete ${p.name}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 inline" />
-                          </button>
+                    {providers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-8 text-center text-[#64748B] dark:text-slate-400">
+                          No providers found in Firestore yet.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      providers.map((p) => (
+                        <tr key={p.id} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
+                          <td className="p-3.5">
+                            <BrandMark name={p.name} size="xs" showLabel />
+                          </td>
+                          <td className="p-3.5 text-[#64748B] dark:text-slate-400 capitalize">{p.providerType}</td>
+                          <td className="p-3.5 text-[#64748B] dark:text-slate-400 truncate max-w-[200px]">{p.websiteUrl || '—'}</td>
+                          <td className="p-3.5 text-[#475569] dark:text-slate-300">{p.isActive ? 'Active' : 'Inactive'}</td>
+                          <td className="p-3.5 text-right whitespace-nowrap space-x-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditingProvider({ provider: p, isNew: false })}
+                              className="text-[#2563EB] dark:text-blue-400 cursor-pointer"
+                              aria-label={`Edit ${p.name}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5 inline" />
+                            </button>
+                            {confirmDeleteKey === `prov:${p.id}` ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteProvider(p)}
+                                  className="px-2 py-0.5 text-[11px] font-semibold bg-[#DC2626] text-white rounded cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteKey(null)}
+                                  className="px-1.5 py-0.5 text-[11px] text-[#64748B] dark:text-slate-300 hover:underline cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteKey(`prov:${p.id}`)}
+                                className="text-[#DC2626] dark:text-red-400 cursor-pointer"
+                                aria-label={`Delete ${p.name}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 inline" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -987,36 +1116,60 @@ export const AdminDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
-                    {ottList.map((o) => (
-                      <tr key={o.id} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
-                        <td className="p-3.5 font-medium text-[#0F172A] dark:text-slate-100">{o.title}</td>
-                        <td className="p-3.5 text-[#64748B] dark:text-slate-400 capitalize">{o.type}</td>
-                        <td className="p-3.5 text-[#475569] dark:text-slate-300">{o.language}</td>
-                        <td className="p-3.5 font-mono tabular-nums text-[#0F172A] dark:text-slate-100">{o.releaseYear}</td>
-                        <td className="p-3.5 text-[#64748B] dark:text-slate-400">{o.isPublished ? 'Published' : 'Hidden'}</td>
-                        <td className="p-3.5 text-right space-x-3">
-                          <button
-                            type="button"
-                            onClick={() => setEditingOtt({ entry: o, isNew: false })}
-                            className="text-[#2563EB] dark:text-blue-400 cursor-pointer"
-                            aria-label={`Edit ${o.title}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5 inline" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await deleteOttTitle(o.id, o.title, user.uid, user.email || 'admin');
-                              await Promise.all([loadAdminData(), refreshCatalog()]);
-                            }}
-                            className="text-[#DC2626] dark:text-red-400 cursor-pointer"
-                            aria-label={`Delete ${o.title}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 inline" />
-                          </button>
+                    {ottList.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="p-8 text-center text-[#64748B] dark:text-slate-400">
+                          No OTT titles found in Firestore yet.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      ottList.map((o) => (
+                        <tr key={o.id} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
+                          <td className="p-3.5 font-medium text-[#0F172A] dark:text-slate-100">{o.title}</td>
+                          <td className="p-3.5 text-[#64748B] dark:text-slate-400 capitalize">{o.type}</td>
+                          <td className="p-3.5 text-[#475569] dark:text-slate-300">{o.language}</td>
+                          <td className="p-3.5 font-mono tabular-nums text-[#0F172A] dark:text-slate-100">{o.releaseYear}</td>
+                          <td className="p-3.5 text-[#64748B] dark:text-slate-400">{o.isPublished ? 'Published' : 'Hidden'}</td>
+                          <td className="p-3.5 text-right whitespace-nowrap space-x-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditingOtt({ entry: o, isNew: false })}
+                              className="text-[#2563EB] dark:text-blue-400 cursor-pointer"
+                              aria-label={`Edit ${o.title}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5 inline" />
+                            </button>
+                            {confirmDeleteKey === `ott:${o.id}` ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteOtt(o)}
+                                  className="px-2 py-0.5 text-[11px] font-semibold bg-[#DC2626] text-white rounded cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteKey(null)}
+                                  className="px-1.5 py-0.5 text-[11px] text-[#64748B] dark:text-slate-300 hover:underline cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteKey(`ott:${o.id}`)}
+                                className="text-[#DC2626] dark:text-red-400 cursor-pointer"
+                                aria-label={`Delete ${o.title}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 inline" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1025,24 +1178,38 @@ export const AdminDashboard: React.FC = () => {
 
           {tab === 'users' && (
             <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl overflow-x-auto shadow-xs">
-              <table className="w-full min-w-[540px] text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="bg-[#F8FAFC] dark:bg-slate-800/70 border-b border-[#E2E8F0] dark:border-slate-800 text-[#64748B] dark:text-slate-400">
                   <tr>
                     <th className="p-3.5 font-semibold">Name</th>
                     <th className="p-3.5 font-semibold">Email</th>
                     <th className="p-3.5 font-semibold">City</th>
+                    <th className="p-3.5 font-semibold">Language</th>
+                    <th className="p-3.5 font-semibold">Joined</th>
                     <th className="p-3.5 font-semibold">Role</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
-                  {users.map((u) => (
-                    <tr key={u.uid} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
-                      <td className="p-3.5 font-medium text-[#0F172A] dark:text-slate-100">{u.displayName}</td>
-                      <td className="p-3.5 text-[#475569] dark:text-slate-300">{u.email}</td>
-                      <td className="p-3.5 text-[#64748B] dark:text-slate-400">{u.preferredCity || '—'}</td>
-                      <td className="p-3.5 text-[#64748B] dark:text-slate-400 capitalize">{u.role}</td>
+                  {users.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-8 text-center text-[#64748B] dark:text-slate-400">
+                        No registered user profiles found yet.
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    users.map((u) => (
+                      <tr key={u.uid} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
+                        <td className="p-3.5 font-medium text-[#0F172A] dark:text-slate-100">{u.displayName}</td>
+                        <td className="p-3.5 text-[#475569] dark:text-slate-300">{u.email}</td>
+                        <td className="p-3.5 text-[#64748B] dark:text-slate-400">{u.preferredCity || '—'}</td>
+                        <td className="p-3.5 text-[#64748B] dark:text-slate-400">{u.preferredLanguage || 'English'}</td>
+                        <td className="p-3.5 text-[#64748B] dark:text-slate-400 font-mono whitespace-nowrap">
+                          {formatRelativeTime(u.createdAt)}
+                        </td>
+                        <td className="p-3.5 text-[#64748B] dark:text-slate-400 capitalize">{u.role}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1068,11 +1235,17 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <select
                       value={enq.status}
+                      aria-label={`Status for enquiry from ${enq.name}`}
                       onChange={async (e) => {
                         const next = e.target.value as 'new' | 'reviewed' | 'resolved';
-                        await updateEnquiryStatus(enq.id, next);
-                        setEnquiries((prev) => prev.map((x) => (x.id === enq.id ? { ...x, status: next } : x)));
-                        showToast('Enquiry status updated.');
+                        setError('');
+                        try {
+                          await updateEnquiryStatus(enq.id, next);
+                          setEnquiries((prev) => prev.map((x) => (x.id === enq.id ? { ...x, status: next } : x)));
+                          showToast('Enquiry status updated.');
+                        } catch (err) {
+                          setError(getFriendlyErrorMessage(err));
+                        }
                       }}
                       className="px-3 py-1.5 text-xs bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg shrink-0"
                     >
@@ -1108,15 +1281,28 @@ export const AdminDashboard: React.FC = () => {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                setError('');
+                if (!settingsDraft.siteName.trim() || settingsDraft.siteName.trim().length < 2) {
+                  setError('Site Name must be at least 2 characters.');
+                  return;
+                }
+                if (!settingsDraft.supportEmail.includes('@')) {
+                  setError('Please enter a valid support email address.');
+                  return;
+                }
+                if (!settingsDraft.currency.trim()) {
+                  setError('Currency code is required.');
+                  return;
+                }
                 try {
                   await saveSiteSettings({
-                    siteName: settingsDraft.siteName,
-                    tagline: settingsDraft.tagline,
-                    supportEmail: settingsDraft.supportEmail,
-                    currency: settingsDraft.currency,
-                    demoNotice: settingsDraft.demoNotice || '',
-                    insuranceDisclaimer: settingsDraft.insuranceDisclaimer || '',
-                    creditCardDisclaimer: settingsDraft.creditCardDisclaimer || '',
+                    siteName: settingsDraft.siteName.trim(),
+                    tagline: settingsDraft.tagline.trim(),
+                    supportEmail: settingsDraft.supportEmail.trim(),
+                    currency: settingsDraft.currency.trim().slice(0, 12),
+                    demoNotice: (settingsDraft.demoNotice || '').trim(),
+                    insuranceDisclaimer: (settingsDraft.insuranceDisclaimer || '').trim(),
+                    creditCardDisclaimer: (settingsDraft.creditCardDisclaimer || '').trim(),
                   });
                   showToast('Website settings saved to Firestore.');
                   await refreshCatalog();
@@ -1164,10 +1350,17 @@ export const AdminDashboard: React.FC = () => {
           isNew={editingProvider.isNew}
           onClose={() => setEditingProvider(null)}
           onSave={async (prov, isNew) => {
-            await upsertProvider(prov, isNew, user.uid, user.email || 'admin');
-            setEditingProvider(null);
-            showToast('Provider saved.');
-            await Promise.all([loadAdminData(), refreshCatalog()]);
+            setError('');
+            try {
+              await upsertProvider(prov, isNew, user.uid, user.email || 'admin');
+              setEditingProvider(null);
+              showToast('Provider saved.');
+              await Promise.all([loadAdminData(), refreshCatalog()]);
+            } catch (err) {
+              const msg = getFriendlyErrorMessage(err);
+              setError(msg);
+              throw new Error(msg);
+            }
           }}
         />
       )}
@@ -1179,10 +1372,17 @@ export const AdminDashboard: React.FC = () => {
           isNew={editingOtt.isNew}
           onClose={() => setEditingOtt(null)}
           onSave={async (entry, isNew) => {
-            await upsertOttTitle(entry, isNew, user.uid, user.email || 'admin');
-            setEditingOtt(null);
-            showToast('OTT title saved.');
-            await Promise.all([loadAdminData(), refreshCatalog()]);
+            setError('');
+            try {
+              await upsertOttTitle(entry, isNew, user.uid, user.email || 'admin');
+              setEditingOtt(null);
+              showToast('OTT title saved.');
+              await Promise.all([loadAdminData(), refreshCatalog()]);
+            } catch (err) {
+              const msg = getFriendlyErrorMessage(err);
+              setError(msg);
+              throw new Error(msg);
+            }
           }}
         />
       )}
@@ -1205,38 +1405,46 @@ const InputField: React.FC<{
   onChange: (v: string) => void;
   type?: string;
   placeholder?: string;
-}> = ({ label, value, onChange, type = 'text', placeholder }) => (
-  <div>
-    <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
-      {label}
-    </label>
-    <input
-      type={type}
-      value={value}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
-    />
-  </div>
-);
+}> = ({ label, value, onChange, type = 'text', placeholder }) => {
+  const id = React.useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
+      />
+    </div>
+  );
+};
 
 const TextareaField: React.FC<{ label: string; value: string; onChange: (v: string) => void }> = ({
   label,
   value,
   onChange,
-}) => (
-  <div>
-    <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
-      {label}
-    </label>
-    <textarea
-      rows={3}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
-    />
-  </div>
-);
+}) => {
+  const id = React.useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={3}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
+      />
+    </div>
+  );
+};
 
 const SafeImagePreview: React.FC<{ url?: string; label: string; aspect?: string }> = ({
   url,
@@ -1282,11 +1490,25 @@ const CatalogEditorModal: React.FC<{
   const [prosText, setProsText] = useState((initial.pros || []).join('\n'));
   const [consText, setConsText] = useState((initial.cons || []).join('\n'));
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const categorySelectId = React.useId();
+  const verificationSelectId = React.useId();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const cat = getCategoryBySlug(draft.categorySlug);
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isNew ? 'Add listing' : 'Edit listing'}
       className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={onClose}
     >
@@ -1294,16 +1516,22 @@ const CatalogEditorModal: React.FC<{
         onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
+          setFormError('');
+          const candidate = {
+            ...draft,
+            pros: prosText.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
+            cons: consText.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
+          };
+          const parsed = catalogItemSchema.safeParse(candidate);
+          if (!parsed.success) {
+            setFormError(parsed.error.issues[0]?.message || 'Please check the listing fields.');
+            return;
+          }
           setSaving(true);
           try {
-            await onSave(
-              {
-                ...draft,
-                pros: prosText.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
-                cons: consText.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
-              },
-              isNew
-            );
+            await onSave(candidate, isNew);
+          } catch (err) {
+            setFormError(err instanceof Error ? err.message : getFriendlyErrorMessage(err));
           } finally {
             setSaving(false);
           }
@@ -1318,12 +1546,18 @@ const CatalogEditorModal: React.FC<{
             <X className="h-5 w-5 text-[#64748B] dark:text-slate-400" />
           </button>
         </div>
+        {formError && (
+          <p role="alert" className="text-xs text-[#DC2626] dark:text-red-400 bg-[#FEF2F2] dark:bg-red-950/40 border border-[#FECACA] dark:border-red-900 rounded-lg px-3 py-2">
+            {formError}
+          </p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
+            <label htmlFor={categorySelectId} className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
               Category
             </label>
             <select
+              id={categorySelectId}
               value={draft.categorySlug}
               onChange={(e) => setDraft({ ...draft, categorySlug: e.target.value as CategorySlug })}
               className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg"
@@ -1340,10 +1574,11 @@ const CatalogEditorModal: React.FC<{
           <InputField label="Price (INR)" type="number" value={String(draft.priceInr)} onChange={(v) => setDraft({ ...draft, priceInr: Number(v) || 0 })} />
           <InputField label="Price Unit (e.g. /month)" value={draft.priceUnit || ''} onChange={(v) => setDraft({ ...draft, priceUnit: v })} />
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
+            <label htmlFor={verificationSelectId} className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
               Verification
             </label>
             <select
+              id={verificationSelectId}
               value={draft.verificationStatus}
               onChange={(e) =>
                 setDraft({
@@ -1421,9 +1656,22 @@ const ProviderEditorModal: React.FC<{
 }> = ({ initial, isNew, onClose, onSave }) => {
   const [draft, setDraft] = useState(initial);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const typeSelectId = React.useId();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isNew ? 'Add provider' : 'Edit provider'}
       className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={onClose}
     >
@@ -1431,27 +1679,52 @@ const ProviderEditorModal: React.FC<{
         onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
+          setFormError('');
+          if (!draft.name.trim()) {
+            setFormError('Provider name is required.');
+            return;
+          }
+          if (draft.websiteUrl?.trim() && !sanitizeUrl(draft.websiteUrl)) {
+            setFormError('Website URL must start with https:// or http://.');
+            return;
+          }
           setSaving(true);
           try {
-            await onSave(draft, isNew);
+            await onSave(
+              { ...draft, name: draft.name.trim(), websiteUrl: sanitizeUrl(draft.websiteUrl) },
+              isNew
+            );
+          } catch (err) {
+            setFormError(err instanceof Error ? err.message : getFriendlyErrorMessage(err));
           } finally {
             setSaving(false);
           }
         }}
         className="w-full max-w-md bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 space-y-4 shadow-xl animate-modal-in"
       >
-        <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
-          {isNew ? 'Add Provider' : 'Edit Provider'}
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
+            {isNew ? 'Add Provider' : 'Edit Provider'}
+          </h3>
+          <button type="button" onClick={onClose} aria-label="Close provider editor" className="p-1 rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-slate-800 cursor-pointer">
+            <X className="h-5 w-5 text-[#64748B] dark:text-slate-400" />
+          </button>
+        </div>
+        {formError && (
+          <p role="alert" className="text-xs text-[#DC2626] dark:text-red-400 bg-[#FEF2F2] dark:bg-red-950/40 border border-[#FECACA] dark:border-red-900 rounded-lg px-3 py-2">
+            {formError}
+          </p>
+        )}
         <div className="flex items-center gap-3 p-3 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
           <BrandMark name={draft.name || 'Brand'} size="md" showLabel />
         </div>
         <InputField label="Name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
         <div>
-          <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
+          <label htmlFor={typeSelectId} className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
             Provider Type
           </label>
           <select
+            id={typeSelectId}
             value={draft.providerType}
             onChange={(e) => setDraft({ ...draft, providerType: e.target.value as ProviderType })}
             className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg"
@@ -1496,9 +1769,22 @@ const OttEditorModal: React.FC<{
   const [draft, setDraft] = useState(initial);
   const [genresText, setGenresText] = useState((initial.genres || []).join(', '));
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const typeSelectId = React.useId();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isNew ? 'Add OTT title' : 'Edit OTT title'}
       className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={onClose}
     >
@@ -1506,15 +1792,21 @@ const OttEditorModal: React.FC<{
         onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
+          setFormError('');
+          const candidate = {
+            ...draft,
+            genres: genresText.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8),
+          };
+          const parsed = ottTitleSchema.safeParse(candidate);
+          if (!parsed.success) {
+            setFormError(parsed.error.issues[0]?.message || 'Please check the OTT title fields.');
+            return;
+          }
           setSaving(true);
           try {
-            await onSave(
-              {
-                ...draft,
-                genres: genresText.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8),
-              },
-              isNew
-            );
+            await onSave(candidate, isNew);
+          } catch (err) {
+            setFormError(err instanceof Error ? err.message : getFriendlyErrorMessage(err));
           } finally {
             setSaving(false);
           }
@@ -1529,12 +1821,18 @@ const OttEditorModal: React.FC<{
             <X className="h-5 w-5 text-[#64748B] dark:text-slate-400" />
           </button>
         </div>
+        {formError && (
+          <p role="alert" className="text-xs text-[#DC2626] dark:text-red-400 bg-[#FEF2F2] dark:bg-red-950/40 border border-[#FECACA] dark:border-red-900 rounded-lg px-3 py-2">
+            {formError}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
+            <label htmlFor={typeSelectId} className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1">
               Type
             </label>
             <select
+              id={typeSelectId}
               value={draft.type}
               onChange={(e) => setDraft({ ...draft, type: e.target.value as 'movie' | 'series' })}
               className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg"

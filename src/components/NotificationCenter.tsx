@@ -178,7 +178,7 @@ export const NotificationCenter: React.FC = () => {
                     <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
                       {n.detail}
                     </p>
-                    <p className="text-[10px] font-mono text-[#94A3B8] dark:text-slate-500 mt-1">
+                    <p className="text-[10px] font-mono text-[#64748B] dark:text-slate-400 mt-1">
                       {formatRelativeTime(n.createdAt)}
                     </p>
                   </div>

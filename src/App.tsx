@@ -19,14 +19,21 @@ import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { AccountPage } from './pages/AccountPage';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 const AppShell: React.FC = () => {
   const { page, toast } = usePlatform();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#2563EB] focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <Header />
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <div key={page} className="animate-page-in">
           {page === 'home' && <HomePage />}
           {page === 'compare' && <ComparePage />}
@@ -36,6 +43,7 @@ const AppShell: React.FC = () => {
           {page === 'contact' && <ContactPage />}
           {page === 'account' && <AccountPage />}
           {page === 'admin' && <AdminDashboard />}
+          {page === 'not-found' && <NotFoundPage />}
         </div>
       </main>
       <Footer />
@@ -50,6 +58,7 @@ const AppShell: React.FC = () => {
       {toast && (
         <div
           role="status"
+          aria-live="polite"
           className="fixed top-20 right-4 z-[70] bg-[#172554] dark:bg-slate-800 border border-white/10 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg max-w-xs animate-fade-up"
         >
           {toast}

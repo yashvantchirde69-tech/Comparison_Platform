@@ -124,12 +124,15 @@ export const AuthModal: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === 'signup' && (
             <div>
-              <label className="block text-xs font-medium text-[#0F172A] dark:text-slate-200 mb-1">Full name</label>
+              <label htmlFor="auth-full-name" className="block text-xs font-medium text-[#0F172A] dark:text-slate-200 mb-1">Full name</label>
               <div className="relative">
-                <User className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="auth-full-name"
                   type="text"
+                  autoComplete="name"
                   required
+                  maxLength={100}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
@@ -140,12 +143,15 @@ export const AuthModal: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-xs font-medium text-[#0F172A] dark:text-slate-200 mb-1">Email address</label>
+            <label htmlFor="auth-email" className="block text-xs font-medium text-[#0F172A] dark:text-slate-200 mb-1">Email address</label>
             <div className="relative">
-              <Mail className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                id="auth-email"
                 type="email"
+                autoComplete="email"
                 required
+                maxLength={160}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
@@ -156,11 +162,13 @@ export const AuthModal: React.FC = () => {
 
           {mode !== 'reset' && (
             <div>
-              <label className="block text-xs font-medium text-[#0F172A] dark:text-slate-200 mb-1">Password</label>
+              <label htmlFor="auth-password" className="block text-xs font-medium text-[#0F172A] dark:text-slate-200 mb-1">Password</label>
               <div className="relative">
-                <Lock className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="auth-password"
                   type="password"
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   required
                   minLength={6}
                   value={password}
@@ -197,16 +205,40 @@ export const AuthModal: React.FC = () => {
             <>
               <p>
                 New to MyPlatform?{' '}
-                <button type="button" onClick={() => setMode('signup')} className="text-[#2563EB] dark:text-blue-400 font-medium hover:underline cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setNotice('');
+                    setMode('signup');
+                  }}
+                  className="text-[#2563EB] dark:text-blue-400 font-medium hover:underline cursor-pointer"
+                >
                   Create an account
                 </button>
               </p>
-              <button type="button" onClick={() => setMode('reset')} className="hover:text-[#0F172A] dark:hover:text-white cursor-pointer">
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setNotice('');
+                  setMode('reset');
+                }}
+                className="hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+              >
                 Forgot password?
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => setMode('login')} className="text-[#2563EB] dark:text-blue-400 font-medium hover:underline cursor-pointer">
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setMode('login');
+              }}
+              className="text-[#2563EB] dark:text-blue-400 font-medium hover:underline cursor-pointer"
+            >
               Back to Sign In
             </button>
           )}
