@@ -1,0 +1,797 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Search,
+  ArrowRight,
+  ArrowUpRight,
+  Scale,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  Layers,
+  Shield,
+  Film,
+  Tv,
+  Package,
+  X,
+} from 'lucide-react';
+import { usePlatform } from '../context/PlatformContext';
+import { CATEGORIES, getCategoryBySlug } from '../data/categories';
+import { HERO_IMAGE } from '../data/demoCatalog';
+import { formatINR } from '../lib/formatters';
+import { CategoryIcon } from '../components/CategoryIcon';
+import { PosterCard } from '../components/PosterCard';
+import { ProductVisual } from '../components/ProductVisual';
+import { BrandMark, POPULAR_BRANDS } from '../components/BrandMark';
+import { AnimatedCounter, RevealOnScroll, SkeletonCard } from '../components/MotionPrimitives';
+import { PRODUCT_IMAGES } from '../data/productAssets';
+import type { CatalogItem } from '../types';
+
+const FAQS = [
+  {
+    q: 'Do I need an account to compare plans and products?',
+    a: 'No. Visitors can browse all 12 comparison categories, apply filters, compare up to four items side by side, and preview OTT listings freely. Sign in only when you want to save comparisons, favourites, watchlists, or continue-watching history.',
+  },
+  {
+    q: 'Are the pre-loaded prices, insurance policies, and credit cards live quotes?',
+    a: 'No. Pre-loaded entries are explicitly labeled DEMO DATA for platform demonstration. Real market offers can be entered manually, imported via CSV, and marked verified inside the Admin Dashboard along with source URLs and verification dates.',
+  },
+  {
+    q: 'Is the OTT entertainment player using copyrighted content?',
+    a: 'No. MyPlatform never scrapes third-party streaming services or bypasses DRM. Demo titles play authorized open sample video streams for player and resume-playback testing.',
+  },
+  {
+    q: 'Which database and currency does MyPlatform use?',
+    a: 'MyPlatform is built on Firebase Cloud Firestore and Firebase Authentication (free Starter Tier) with Indian Rupees (INR / ₹) as the default currency.',
+  },
+];
+
+export const HomePage: React.FC = () => {
+  const {
+    catalogItems,
+    ottTitles,
+    providers,
+    catalogLoading,
+    catalogSource,
+    watchlist,
+    navigate,
+    toggleCompare,
+    toggleWatchlist,
+    compareIds,
+    openItemDetail,
+    openOttDetail,
+    startPlayback,
+    siteSettings,
+    recordSearchQuery,
+  } = usePlatform();
+
+  const [heroSearch, setHeroSearch] = useState('');
+  const [heroSuggestOpen, setHeroSuggestOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const heroSearchRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (heroSearchRef.current && !heroSearchRef.current.contains(e.target as Node)) {
+        setHeroSuggestOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHeroSuggestOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const heroSuggestions = useMemo(() => {
+    const q = heroSearch.trim().toLowerCase();
+    if (q.length < 1) return [];
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const matchesAll = (s: string) => tokens.every((t) => s.includes(t));
+
+    const results: { key: string; kind: 'category' | 'product' | 'ott'; label: string; sub: string; action: () => void }[] = [];
+    for (const cat of CATEGORIES) {
+      if (matchesAll(`${cat.name} ${cat.shortName} ${cat.slug}`.toLowerCase())) {
+        results.push({
+          key: `hc-${cat.slug}`,
+          kind: 'category',
+          label: cat.name,
+          sub: 'Comparison Category',
+          action: () => {
+            recordSearchQuery(heroSearch);
+            setHeroSuggestOpen(false);
+            navigate('compare', { category: cat.slug });
+          },
+        });
+      }
+      if (results.length >= 2) break;
+    }
+    for (const item of catalogItems) {
+      const cat = getCategoryBySlug(item.categorySlug);
+      if (matchesAll(`${item.title} ${item.brandOrProvider} ${cat.shortName} ${item.summary}`.toLowerCase())) {
+        results.push({
+          key: `hp-${item.id}`,
+          kind: 'product',
+          label: item.title,
+          sub: `${item.brandOrProvider} · ${cat.shortName} · ${formatINR(item.priceInr)}`,
+          action: () => {
+            recordSearchQuery(heroSearch);
+            setHeroSuggestOpen(false);
+            openItemDetail(item);
+          },
+        });
+      }
+      if (results.length >= 5) break;
+    }
+    for (const t of ottTitles) {
+      if (matchesAll(`${t.title} ${t.language} ${t.genres.join(' ')} ${t.type}`.toLowerCase())) {
+        results.push({
+          key: `ho-${t.id}`,
+          kind: 'ott',
+          label: t.title,
+          sub: `${t.type === 'series' ? 'Web Series' : 'Movie'} · ${t.language}`,
+          action: () => {
+            recordSearchQuery(heroSearch);
+            setHeroSuggestOpen(false);
+            openOttDetail(t);
+          },
+        });
+      }
+      if (results.length >= 7) break;
+    }
+    return results;
+  }, [heroSearch, catalogItems, ottTitles, navigate, openItemDetail, openOttDetail, recordSearchQuery]);
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = heroSearch.trim();
+    if (trimmed) recordSearchQuery(trimmed);
+    setHeroSuggestOpen(false);
+    navigate('search', { query: trimmed });
+  };
+
+  const recharges = catalogItems.filter((i) => i.categorySlug === 'mobile-recharge').slice(0, 4);
+  const phones = catalogItems.filter((i) => i.categorySlug === 'smartphones').slice(0, 4);
+  const laptops = catalogItems.filter((i) => i.categorySlug === 'laptops').slice(0, 3);
+  const broadband = catalogItems.filter((i) => i.categorySlug === 'broadband').slice(0, 3);
+  const ottPlans = catalogItems.filter((i) => i.categorySlug === 'ott-subscriptions').slice(0, 4);
+  const recentAdded = catalogItems.slice(-4).reverse();
+
+  const trendingMovies = ottTitles.filter((t) => t.type === 'movie').slice(0, 4);
+  const popularSeries = ottTitles.filter((t) => t.type === 'series').slice(0, 4);
+
+  return (
+    <div className="space-y-20">
+      {/* Hero Section with Subtle Animated Architectural Background */}
+      <section className="relative overflow-hidden bg-white dark:bg-slate-900 border-b border-[#E2E8F0] dark:border-slate-800 transition-colors">
+        <div aria-hidden="true" className="absolute inset-0 hero-grid-bg opacity-70 pointer-events-none" />
+        <div
+          aria-hidden="true"
+          className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#DBEAFE]/55 dark:bg-blue-900/20 blur-3xl animate-float-slow pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#EFF6FF] dark:bg-slate-800/40 blur-3xl animate-float-alt pointer-events-none"
+        />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-18">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-center animate-fade-up">
+              <p className="text-sm font-medium text-[#2563EB] dark:text-blue-400 mb-3">
+                {siteSettings.siteName} · {siteSettings.tagline}
+              </p>
+              <h1 className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold tracking-tight text-[#0F172A] dark:text-white leading-[1.08]">
+                Compare Smarter. Choose Better.
+              </h1>
+              <p className="text-base text-[#64748B] dark:text-slate-300 mt-4 leading-relaxed max-w-xl">
+                Evaluate smartphones, mobile recharge plans, broadband, OTT subscriptions, laptops, credit cards, insurance, and home appliances alongside curated movies and web series — all in INR (₹).
+              </p>
+
+              <form ref={heroSearchRef} onSubmit={handleHeroSearch} className="mt-7 relative flex flex-col sm:flex-row gap-2.5 max-w-xl z-20">
+                <div className="relative flex-1">
+                  <Search className="h-4 w-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={heroSearch}
+                    onFocus={() => heroSearch.trim() && setHeroSuggestOpen(true)}
+                    onChange={(e) => {
+                      setHeroSearch(e.target.value);
+                      setHeroSuggestOpen(e.target.value.trim().length > 0);
+                    }}
+                    placeholder="Search phones, Jio/Airtel plans, laptops, movies..."
+                    aria-label="Search MyPlatform"
+                    className="w-full pl-10 pr-9 py-3 text-sm bg-[#F8FAFC] dark:bg-slate-800 text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] focus:bg-white dark:focus:bg-slate-800 transition-colors"
+                  />
+                  {heroSearch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHeroSearch('');
+                        setHeroSuggestOpen(false);
+                      }}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {heroSuggestOpen && heroSuggestions.length > 0 && (
+                    <div
+                      role="listbox"
+                      aria-label="Search suggestions"
+                      className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-xl overflow-hidden divide-y divide-[#E2E8F0] dark:divide-slate-800"
+                    >
+                      {heroSuggestions.map((s) => (
+                        <button
+                          key={s.key}
+                          type="button"
+                          role="option"
+                          aria-selected="false"
+                          onClick={s.action}
+                          className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                        >
+                          <span className="h-6 w-6 rounded-md bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+                            {s.kind === 'category' ? (
+                              <Layers className="h-3 w-3" />
+                            ) : s.kind === 'ott' ? (
+                              <Film className="h-3 w-3" />
+                            ) : (
+                              <Package className="h-3 w-3" />
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{s.label}</p>
+                            <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{s.sub}</p>
+                          </div>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Search
+                </button>
+              </form>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate('compare', { category: 'smartphones' })}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#172554] dark:bg-white hover:bg-[#1E3A8A] dark:hover:bg-slate-100 text-white dark:text-[#0F172A] text-sm font-semibold rounded-lg transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <span>Explore Comparisons</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('entertainment')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-slate-700 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 text-sm font-semibold rounded-lg transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <span>Explore Entertainment</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '90ms' }}>
+              <div className="group h-full min-h-[280px] rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-800 shadow-sm">
+                <img
+                  src={HERO_IMAGE}
+                  alt="Smartphone, laptop, tablet, and wireless headphones arranged on a minimalist stone surface"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Genuine Data Statistics Strip */}
+          <div className="mt-10 pt-8 border-t border-[#E2E8F0] dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div>
+              <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white">
+                <AnimatedCounter value={CATEGORIES.length} />
+              </p>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">Comparison categories</p>
+            </div>
+            <div>
+              <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white">
+                <AnimatedCounter value={catalogItems.length} />
+              </p>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">Active catalog listings</p>
+            </div>
+            <div>
+              <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white">
+                <AnimatedCounter value={providers.length} />
+              </p>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">Brands & operators</p>
+            </div>
+            <div>
+              <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white">
+                <AnimatedCounter value={ottTitles.length} />
+              </p>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                {catalogSource === 'firestore' ? 'OTT titles · Firestore live' : 'OTT titles · Demo mode'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Dual Product Architecture: ComparePlan + OTT */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-7 flex flex-col justify-between hover:border-[#2563EB]/45 transition-all hover:shadow-md">
+            <div>
+              <div className="h-11 w-11 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-4">
+                <Scale className="h-5 w-5" />
+              </div>
+              <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mb-1">ComparePlan</p>
+              <h2 className="text-2xl font-bold text-[#0F172A] dark:text-white">Multi-Category Comparison</h2>
+              <p className="text-sm text-[#64748B] dark:text-slate-400 mt-2 leading-relaxed">
+                Compare up to four devices, recharge plans, broadband tiers, OTT subscriptions, insurance structures, credit cards, or appliances side by side with lowest-price highlights.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('compare', { category: 'smartphones' })}
+              className="mt-6 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+            >
+              <span>Open ComparePlan</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="relative overflow-hidden bg-[#172554] text-white border border-[#1E3A8A] rounded-xl p-7 flex flex-col justify-between hover:border-[#2563EB] transition-all hover:shadow-md">
+            <img
+              src={PRODUCT_IMAGES.cinemaBanner}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-tr from-[#172554] via-[#172554]/85 to-[#172554]/55 pointer-events-none"
+            />
+            <div className="relative z-10">
+              <div className="h-11 w-11 rounded-lg bg-white/10 text-[#93C5FD] flex items-center justify-center mb-4 backdrop-blur-xs">
+                <Tv className="h-5 w-5" />
+              </div>
+              <p className="text-xs font-medium text-[#93C5FD] mb-1">OTT Entertainment</p>
+              <h2 className="text-2xl font-bold text-white">Movies & Web Series Hub</h2>
+              <p className="text-sm text-slate-200 mt-2 leading-relaxed">
+                Discover trending movies and multi-episode series with genre browsing, personal watchlists, authorized sample playback, and automatic Continue Watching tracking.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('entertainment')}
+              className="relative z-10 mt-6 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#93C5FD] hover:underline cursor-pointer"
+            >
+              <span>Browse OTT Hub</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </RevealOnScroll>
+
+      {/* Featured Comparison Categories */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white">Featured Comparison Categories</h2>
+            <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1.5">
+              One reusable engine tailored with category-specific specifications and filters.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('compare')}
+            className="text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <span>Open Compare Engine</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {CATEGORIES.map((cat) => {
+            const count = catalogItems.filter((i) => i.categorySlug === cat.slug).length;
+            return (
+              <button
+                key={cat.slug}
+                type="button"
+                onClick={() => navigate('compare', { category: cat.slug })}
+                className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 dark:hover:border-blue-500/50 rounded-xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer flex flex-col justify-between"
+              >
+                <div>
+                  <div className="h-10 w-10 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-3.5 group-hover:bg-[#2563EB] group-hover:text-white transition-colors">
+                    <CategoryIcon name={cat.iconName} className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">{cat.name}</h3>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{cat.description}</p>
+                </div>
+                <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-4 font-mono tabular-nums">
+                  {count} {count === 1 ? 'listing' : 'listings'} →
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </RevealOnScroll>
+
+      {/* Popular Brands & Telecom Operators */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-7">
+          <h2 className="text-2xl font-bold text-[#0F172A] dark:text-white">Popular Brands & Operators</h2>
+          <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1">
+            Jump directly into smartphones, telecom operators, OTT providers, laptops, and banks.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+          {POPULAR_BRANDS.map((b) => (
+            <button
+              key={b.name}
+              type="button"
+              onClick={() => navigate('compare', { category: b.category, brand: b.name })}
+              className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 rounded-xl p-3.5 flex flex-col items-center justify-center gap-2 text-center transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer"
+            >
+              <BrandMark name={b.name} size="md" />
+              <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-100 truncate max-w-full">
+                {b.name}
+              </span>
+              <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate max-w-full -mt-1">
+                {b.group}
+              </span>
+            </button>
+          ))}
+        </div>
+      </RevealOnScroll>
+
+      {/* Popular Mobile Recharge Plans */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Popular Mobile Recharge Plans"
+          subtitle="Prepaid & postpaid demo tariffs distinguished across Jio, Airtel, Vi, and BSNL."
+          actionLabel="Compare All Plans"
+          onAction={() => navigate('compare', { category: 'mobile-recharge' })}
+        />
+        {catalogLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[1, 2, 3, 4].map((n) => <SkeletonCard key={n} />)}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {recharges.map((item) => (
+              <CatalogPreviewCard
+                key={item.id}
+                item={item}
+                meta={`${item.specs.validity || ''} · ${item.specs.dailyData || item.specs.totalData || ''}`}
+                inCompare={compareIds.includes(item.id)}
+                onCompare={() => toggleCompare(item.id)}
+                onOpen={() => openItemDetail(item)}
+              />
+            ))}
+          </div>
+        )}
+      </RevealOnScroll>
+
+      {/* Trending Smartphones */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Trending Smartphones"
+          subtitle="Side-by-side chipset, RAM, camera, and battery comparisons with studio imagery."
+          actionLabel="Compare Smartphones"
+          onAction={() => navigate('compare', { category: 'smartphones' })}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {phones.map((item) => (
+            <CatalogPreviewCard
+              key={item.id}
+              item={item}
+              meta={`${item.specs.ram || ''} · ${item.specs.storage || ''} · ${item.specs.battery || ''}`}
+              inCompare={compareIds.includes(item.id)}
+              onCompare={() => toggleCompare(item.id)}
+              onOpen={() => openItemDetail(item)}
+            />
+          ))}
+        </div>
+      </RevealOnScroll>
+
+      {/* Laptops + Broadband */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        <div>
+          <SectionHeader
+            title="Popular Laptop Comparisons"
+            subtitle="Gaming, professional, and student ultrabook profiles."
+            actionLabel="Compare Laptops"
+            onAction={() => navigate('compare', { category: 'laptops' })}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {laptops.map((item) => (
+              <CatalogPreviewCard
+                key={item.id}
+                item={item}
+                meta={`${item.specs.useCase || ''} · ${item.specs.ram || ''} · ${item.specs.storage || ''}`}
+                inCompare={compareIds.includes(item.id)}
+                onCompare={() => toggleCompare(item.id)}
+                onOpen={() => openItemDetail(item)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <SectionHeader
+            title="Broadband Plan Comparisons"
+            subtitle="Home fiber tiers compared on speed, FUP caps, and estimated first-year outlay."
+            actionLabel="Compare Broadband"
+            onAction={() => navigate('compare', { category: 'broadband' })}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {broadband.map((item) => (
+              <CatalogPreviewCard
+                key={item.id}
+                item={item}
+                meta={`${item.specs.speed || ''} · ${item.specs.dataLimit || ''}`}
+                inCompare={compareIds.includes(item.id)}
+                onCompare={() => toggleCompare(item.id)}
+                onOpen={() => openItemDetail(item)}
+              />
+            ))}
+          </div>
+        </div>
+      </RevealOnScroll>
+
+      {/* OTT Subscriptions */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="OTT Subscription Comparisons"
+          subtitle="Compare resolution, simultaneous screens, ads, downloads, and annual pricing."
+          actionLabel="Compare OTT Plans"
+          onAction={() => navigate('compare', { category: 'ott-subscriptions' })}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {ottPlans.map((item) => (
+            <CatalogPreviewCard
+              key={item.id}
+              item={item}
+              meta={`${item.specs.resolution || ''} · ${item.specs.screens || ''} screens`}
+              inCompare={compareIds.includes(item.id)}
+              onCompare={() => toggleCompare(item.id)}
+              onOpen={() => openItemDetail(item)}
+            />
+          ))}
+        </div>
+      </RevealOnScroll>
+
+      {/* OTT Entertainment Showcase */}
+      <section className="bg-white dark:bg-slate-900 border-y border-[#E2E8F0] dark:border-slate-800 py-16 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+          <RevealOnScroll>
+            <SectionHeader
+              title="Trending Movies"
+              subtitle="Authorized demo entries with poster previews, watchlists, and sample playback."
+              actionLabel="Browse Entertainment"
+              onAction={() => navigate('entertainment')}
+            />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+              {trendingMovies.map((title) => (
+                <PosterCard
+                  key={title.id}
+                  title={title}
+                  onSelect={openOttDetail}
+                  onPlay={(t) => startPlayback(t, t.videoUrl)}
+                  inWatchlist={watchlist.some((w) => w.titleId === title.id)}
+                  onToggleWatchlist={(t) => void toggleWatchlist(t)}
+                />
+              ))}
+            </div>
+          </RevealOnScroll>
+
+          <RevealOnScroll>
+            <SectionHeader
+              title="Popular Web Series"
+              subtitle="Explore multi-episode seasons and resume playback seamlessly."
+              actionLabel="View All Series"
+              onAction={() => navigate('entertainment')}
+            />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+              {popularSeries.map((title) => (
+                <PosterCard
+                  key={title.id}
+                  title={title}
+                  onSelect={openOttDetail}
+                  onPlay={(t) => startPlayback(t, t.videoUrl)}
+                  inWatchlist={watchlist.some((w) => w.titleId === title.id)}
+                  onToggleWatchlist={(t) => void toggleWatchlist(t)}
+                />
+              ))}
+            </div>
+          </RevealOnScroll>
+        </div>
+      </section>
+
+      {/* Recently Added */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Recently Added Products"
+          subtitle="Latest catalog additions across appliances, finance, and consumer devices."
+          actionLabel="Search Everything"
+          onAction={() => navigate('search')}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {recentAdded.map((item) => (
+            <CatalogPreviewCard
+              key={item.id}
+              item={item}
+              meta={`${item.brandOrProvider} · ${item.verificationStatus === 'verified' ? 'Verified' : 'Demo Data'}`}
+              inCompare={compareIds.includes(item.id)}
+              onCompare={() => toggleCompare(item.id)}
+              onOpen={() => openItemDetail(item)}
+            />
+          ))}
+        </div>
+      </RevealOnScroll>
+
+      {/* Why Choose MyPlatform */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white mb-8">Why Choose MyPlatform?</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 hover:shadow-md transition-shadow">
+            <Layers className="h-6 w-6 text-[#2563EB] dark:text-blue-400 mb-3" />
+            <h3 className="text-lg font-semibold text-[#0F172A] dark:text-white">Dynamic Category Schemas</h3>
+            <p className="text-sm text-[#64748B] dark:text-slate-400 mt-2 leading-relaxed">
+              Every product type uses tailored specifications — never one rigid table across smartphones, insurance policies, and broadband plans.
+            </p>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 hover:shadow-md transition-shadow">
+            <Shield className="h-6 w-6 text-[#2563EB] dark:text-blue-400 mb-3" />
+            <h3 className="text-lg font-semibold text-[#0F172A] dark:text-white">Honest Source Attribution</h3>
+            <p className="text-sm text-[#64748B] dark:text-slate-400 mt-2 leading-relaxed">
+              Every record displays source name, verification status, last-updated date, and regulatory disclaimers for finance and insurance categories.
+            </p>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 hover:shadow-md transition-shadow">
+            <Film className="h-6 w-6 text-[#2563EB] dark:text-blue-400 mb-3" />
+            <h3 className="text-lg font-semibold text-[#0F172A] dark:text-white">Unified Comparison & OTT</h3>
+            <p className="text-sm text-[#64748B] dark:text-slate-400 mt-2 leading-relaxed">
+              Manage saved comparisons, favourite products, watchlists, and playback history from a single secure account dashboard.
+            </p>
+          </div>
+        </div>
+      </RevealOnScroll>
+
+      {/* FAQs */}
+      <RevealOnScroll className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white mb-6">Frequently Asked Questions</h2>
+        <div className="divide-y divide-[#E2E8F0] dark:divide-slate-800 border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl overflow-hidden">
+          {FAQS.map((faq, idx) => {
+            const expanded = openFaq === idx;
+            return (
+              <div key={faq.q}>
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(expanded ? null : idx)}
+                  className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                >
+                  <span className="text-sm font-semibold text-[#0F172A] dark:text-white">{faq.q}</span>
+                  {expanded ? (
+                    <ChevronUp className="h-4 w-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-[#64748B] dark:text-slate-400 shrink-0" />
+                  )}
+                </button>
+                {expanded && (
+                  <div className="px-6 pb-5 text-sm text-[#64748B] dark:text-slate-300 leading-relaxed animate-page-in">
+                    {faq.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </RevealOnScroll>
+
+      {/* Strong Bottom Call-to-Action */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden bg-[#172554] text-white rounded-2xl p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-[#1E3A8A]">
+          <div aria-hidden="true" className="absolute inset-0 hero-grid-bg opacity-20 pointer-events-none" />
+          <div className="relative z-10 max-w-xl">
+            <h2 className="text-2xl sm:text-3xl font-bold leading-tight">Ready to compare your next upgrade?</h2>
+            <p className="text-sm text-blue-100/90 mt-2 leading-relaxed">
+              Launch side-by-side matrices across all 12 categories or build your personal OTT watchlist with free Firebase sync.
+            </p>
+          </div>
+          <div className="relative z-10 flex flex-wrap gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('compare', { category: 'smartphones' })}
+              className="px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+            >
+              Start Comparing
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('contact')}
+              className="px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+            >
+              Contact Team
+            </button>
+          </div>
+        </div>
+      </RevealOnScroll>
+    </div>
+  );
+};
+
+const SectionHeader: React.FC<{
+  title: string;
+  subtitle: string;
+  actionLabel: string;
+  onAction: () => void;
+}> = ({ title, subtitle, actionLabel, onAction }) => (
+  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+    <div>
+      <h2 className="text-2xl font-bold text-[#0F172A] dark:text-white">{title}</h2>
+      <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1">{subtitle}</p>
+    </div>
+    <button
+      type="button"
+      onClick={onAction}
+      className="text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+    >
+      <span>{actionLabel}</span>
+      <ArrowRight className="h-4 w-4" />
+    </button>
+  </div>
+);
+
+const CatalogPreviewCard: React.FC<{
+  item: CatalogItem;
+  meta: string;
+  inCompare: boolean;
+  onCompare: () => void;
+  onOpen: () => void;
+}> = ({ item, meta, inCompare, onCompare, onOpen }) => (
+  <article className="group bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between hover:border-[#2563EB]/45 dark:hover:border-blue-500/50 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+    <div>
+      <ProductVisual item={item} className="h-32 mb-3.5" />
+      <p className="text-xs text-[#64748B] dark:text-slate-400 mb-1">
+        {item.brandOrProvider}
+        {item.isDemo ? ' · Demo Data' : ''}
+      </p>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="text-left text-base font-semibold text-[#0F172A] dark:text-white hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors leading-snug cursor-pointer"
+      >
+        {item.title}
+      </button>
+      <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1.5 line-clamp-2">{meta}</p>
+    </div>
+    <div className="mt-4 pt-3.5 border-t border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between gap-2">
+      <span className="font-mono text-base font-bold text-[#0F172A] dark:text-white tabular-nums">
+        {formatINR(item.priceInr, item.priceUnit)}
+      </span>
+      <button
+        type="button"
+        onClick={onCompare}
+        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+          inCompare
+            ? 'bg-[#DBEAFE] dark:bg-blue-950 text-[#2563EB] dark:text-blue-300'
+            : 'bg-[#F8FAFC] dark:bg-slate-800 hover:bg-[#DBEAFE] dark:hover:bg-blue-950/60 text-[#0F172A] dark:text-slate-100 hover:text-[#2563EB] dark:hover:text-blue-300'
+        }`}
+      >
+        {inCompare ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Scale className="h-3.5 w-3.5" />}
+        <span>{inCompare ? 'Added' : 'Compare'}</span>
+      </button>
+    </div>
+  </article>
+);

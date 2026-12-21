@@ -1,0 +1,6 @@
+{
+  "name": "MyPlatform",
+  "description": "One Platform. Everything Compared. A unified 12-category Indian comparison engine and OTT entertainment discovery hub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

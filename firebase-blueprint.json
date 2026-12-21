@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Comparison category metadata defining dynamic spec fields and ordering.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shortName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "group": { "type": "string", "enum": ["devices", "telecom", "finance", "home"] },
+        "description": { "type": "string", "maxLength": 280 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "disclaimer": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "shortName", "group", "description", "sortOrder", "isActive", "updatedAt"]
+    },
+    "Provider": {
+      "title": "Provider",
+      "description": "Brand, telecom operator, OTT service, bank, or insurer.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "providerType": { "type": "string", "enum": ["brand", "telecom", "ott", "insurance", "bank", "broadband", "dth"] },
+        "websiteUrl": { "type": "string", "maxLength": 300 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "providerType", "isActive", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Unified product, plan, policy, or card item across all 12 comparison categories.",
+      "type": "object",
+      "properties": {
+        "categorySlug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "brandOrProvider": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "itemType": { "type": "string", "maxLength": 60 },
+        "priceInr": { "type": "number" },
+        "priceUnit": { "type": "string", "maxLength": 40 },
+        "billingPeriod": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "pros": { "type": "array" },
+        "cons": { "type": "array" },
+        "specs": { "type": "object" },
+        "tags": { "type": "array" },
+        "externalUrl": { "type": "string", "maxLength": 400 },
+        "sourceName": { "type": "string", "maxLength": 120 },
+        "sourceUrl": { "type": "string", "maxLength": 400 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 32 },
+        "applicableLocation": { "type": "string", "maxLength": 120 },
+        "eligibility": { "type": "string", "maxLength": 240 },
+        "verificationStatus": { "type": "string", "enum": ["demo", "verified", "pending"] },
+        "isDemo": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "popularity": { "type": "number" },
+        "disclaimer": { "type": "string", "maxLength": 500 },
+        "imageKey": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "categorySlug",
+        "title",
+        "brandOrProvider",
+        "priceInr",
+        "summary",
+        "specs",
+        "verificationStatus",
+        "isDemo",
+        "isPublished",
+        "popularity",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OttTitle": {
+      "title": "OttTitle",
+      "description": "Movie or web series entry with metadata, genres, seasons/episodes, and authorized playback URL.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["movie", "series"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "synopsis": { "type": "string", "maxLength": 1000 },
+        "genres": { "type": "array" },
+        "language": { "type": "string", "maxLength": 60 },
+        "releaseYear": { "type": "number" },
+        "runtimeMinutes": { "type": "number" },
+        "ratingLabel": { "type": "string", "maxLength": 40 },
+        "isDemo": { "type": "boolean" },
+        "posterUrl": { "type": "string", "maxLength": 500 },
+        "posterTheme": { "type": "string", "maxLength": 40 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "trailerUrl": { "type": "string", "maxLength": 500 },
+        "platformNote": { "type": "string", "maxLength": 200 },
+        "seasonsCount": { "type": "number" },
+        "episodes": { "type": "array" },
+        "isPublished": { "type": "boolean" },
+        "isTrending": { "type": "boolean" },
+        "isPopular": { "type": "boolean" },
+        "isLatest": { "type": "boolean" },
+        "sourceName": { "type": "string", "maxLength": 120 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "type",
+        "title",
+        "synopsis",
+        "genres",
+        "language",
+        "releaseYear",
+        "runtimeMinutes",
+        "isDemo",
+        "isPublished",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to owner and admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "preferredCity": { "type": "string", "maxLength": 80 },
+        "preferredLanguage": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "SavedComparison": {
+      "title": "SavedComparison",
+      "description": "Saved side-by-side comparison up to 4 items.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "categorySlug": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 140 },
+        "itemIds": { "type": "array" },
+        "itemTitles": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "categorySlug", "title", "itemIds", "itemTitles", "createdAt"]
+    },
+    "FavouriteItem": {
+      "title": "FavouriteItem",
+      "description": "User favourited product or plan.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "itemId": { "type": "string", "maxLength": 128 },
+        "categorySlug": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 140 },
+        "brandOrProvider": { "type": "string", "maxLength": 80 },
+        "priceInr": { "type": "number" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "itemId", "categorySlug", "title", "brandOrProvider", "priceInr", "createdAt"]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "User saved OTT movie or web series.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "titleId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "type": { "type": "string", "enum": ["movie", "series"] },
+        "language": { "type": "string", "maxLength": 60 },
+        "releaseYear": { "type": "number" },
+        "posterUrl": { "type": "string", "maxLength": 500 },
+        "posterTheme": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "titleId", "title", "type", "createdAt"]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "User playback progress and recently watched entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "titleId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "type": { "type": "string", "enum": ["movie", "series"] },
+        "posterUrl": { "type": "string", "maxLength": 500 },
+        "posterTheme": { "type": "string", "maxLength": 40 },
+        "progressSeconds": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "episodeLabel": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "titleId", "title", "type", "progressSeconds", "durationSeconds", "updatedAt"]
+    },
+    "RecentlyViewedEntry": {
+      "title": "RecentlyViewedEntry",
+      "description": "Recently viewed comparison catalog item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "itemId": { "type": "string", "maxLength": 128 },
+        "categorySlug": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 140 },
+        "brandOrProvider": { "type": "string", "maxLength": 80 },
+        "priceInr": { "type": "number" },
+        "viewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "itemId", "categorySlug", "title", "brandOrProvider", "priceInr", "viewedAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Public contact or feedback submission.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "topic": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "topic", "message", "status", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global platform configuration controlled by admins.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "supportEmail": { "type": "string", "maxLength": 160 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "demoNotice": { "type": "string", "maxLength": 400 },
+        "insuranceDisclaimer": { "type": "string", "maxLength": 500 },
+        "creditCardDisclaimer": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "tagline", "supportEmail", "currency", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin allowlist entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Audit log of administrative actions.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 100 },
+        "targetCollection": { "type": "string", "maxLength": 64 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetCollection", "summary", "createdAt"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Tracks explicit demo catalog initialization state.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 128 },
+        "itemCount": { "type": "number" },
+        "ottCount": { "type": "number" },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededBy", "itemCount", "ottCount", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": { "schema": "Category", "description": "12 comparison categories" },
+    "/providers/{providerId}": { "schema": "Provider", "description": "Brands and service providers" },
+    "/catalogItems/{itemId}": { "schema": "CatalogItem", "description": "Products, plans, policies, and cards" },
+    "/ottTitles/{titleId}": { "schema": "OttTitle", "description": "Movies and web series catalog" },
+    "/users/{userId}": { "schema": "UserProfile", "description": "Private user profiles" },
+    "/users/{userId}/savedComparisons/{comparisonId}": { "schema": "SavedComparison", "description": "User saved side-by-side comparisons" },
+    "/users/{userId}/favourites/{itemId}": { "schema": "FavouriteItem", "description": "User favourited catalog items" },
+    "/users/{userId}/watchlist/{titleId}": { "schema": "WatchlistEntry", "description": "User OTT watchlist" },
+    "/users/{userId}/watchHistory/{titleId}": { "schema": "WatchHistoryEntry", "description": "User playback progress and watch history" },
+    "/users/{userId}/recentlyViewed/{itemId}": { "schema": "RecentlyViewedEntry", "description": "User recently viewed comparison items" },
+    "/enquiries/{enquiryId}": { "schema": "Enquiry", "description": "Contact form submissions" },
+    "/siteSettings/{settingId}": { "schema": "SiteSettings", "description": "Global site settings" },
+    "/admins/{uid}": { "schema": "AdminRecord", "description": "Trusted admin role records" },
+    "/adminLogs/{logId}": { "schema": "AdminLog", "description": "Administrative audit trail" },
+    "/seedMeta/{docId}": { "schema": "SeedMeta", "description": "Demo catalog seed state" }
+  }
+}

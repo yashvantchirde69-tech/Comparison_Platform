@@ -1,0 +1,712 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useAuth } from './AuthContext';
+import {
+  fetchPublishedCatalog,
+  fetchPublishedOttTitles,
+  fetchProviders,
+  fetchSiteSettings,
+  fetchUserWorkspace,
+  saveComparisonDoc,
+  removeSavedComparison,
+  addFavouriteDoc,
+  removeFavouriteDoc,
+  addWatchlistDoc,
+  removeWatchlistDoc,
+  upsertWatchHistoryDoc,
+  recordRecentlyViewedDoc,
+} from '../services/firestoreService';
+import { DEFAULT_SITE_SETTINGS, DEMO_CATALOG_ITEMS, DEMO_OTT_TITLES, DEMO_PROVIDERS } from '../data/demoCatalog';
+import type {
+  AppNotification,
+  AppPage,
+  CatalogItem,
+  CategorySlug,
+  FavouriteItem,
+  NotificationKind,
+  OttTitle,
+  ProviderRecord,
+  RecentOttEntry,
+  RecentlyViewedEntry,
+  SavedComparison,
+  SiteSettings,
+  WatchHistoryEntry,
+  WatchlistEntry,
+} from '../types';
+
+function readJsonStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonStorage<T>(key: string, value: T): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private-browsing errors cleanly
+  }
+}
+
+interface PlatformContextValue {
+  page: AppPage;
+  activeCategory: CategorySlug;
+  brandFilterHint: string;
+  setBrandFilterHint: (brand: string) => void;
+  globalQuery: string;
+  navigate: (nextPage: AppPage, opts?: { category?: CategorySlug; brand?: string; query?: string; compareIds?: string[]; ottId?: string }) => void;
+  setActiveCategory: (slug: CategorySlug) => void;
+  setGlobalQuery: (q: string) => void;
+  catalogItems: CatalogItem[];
+  ottTitles: OttTitle[];
+  providers: ProviderRecord[];
+  siteSettings: SiteSettings;
+  catalogLoading: boolean;
+  catalogSource: 'firestore' | 'demo';
+  ottSource: 'firestore' | 'demo';
+  refreshCatalog: () => Promise<void>;
+  compareIds: string[];
+  toggleCompare: (itemId: string) => { ok: boolean; message?: string };
+  setCompareIdsDirect: (ids: string[]) => void;
+  removeCompare: (itemId: string) => void;
+  clearCompare: () => void;
+  selectedItem: CatalogItem | null;
+  openItemDetail: (item: CatalogItem | null) => void;
+  selectedOtt: OttTitle | null;
+  openOttDetail: (title: OttTitle | null) => void;
+  playingVideo: { title: OttTitle; videoUrl: string; episodeLabel?: string; startAt?: number } | null;
+  startPlayback: (title: OttTitle, videoUrl?: string, episodeLabel?: string, startAt?: number) => void;
+  closePlayback: () => void;
+  savedComparisons: SavedComparison[];
+  favourites: FavouriteItem[];
+  watchlist: WatchlistEntry[];
+  watchHistory: WatchHistoryEntry[];
+  recentlyViewed: RecentlyViewedEntry[];
+  recentOttViewed: RecentOttEntry[];
+  recentSearches: string[];
+  recordSearchQuery: (query: string) => void;
+  clearSearchHistory: () => void;
+  notifications: AppNotification[];
+  unreadNotificationsCount: number;
+  pushNotification: (
+    title: string,
+    detail: string,
+    kind: NotificationKind,
+    target?: { page?: AppPage; category?: CategorySlug; ottId?: string }
+  ) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  clearNotifications: () => void;
+  saveCurrentComparison: (customTitle: string, items: CatalogItem[]) => Promise<void>;
+  deleteComparison: (id: string) => Promise<void>;
+  toggleFavourite: (item: CatalogItem) => Promise<boolean>;
+  toggleWatchlist: (title: OttTitle) => Promise<boolean>;
+  saveWatchProgress: (title: OttTitle, progressSeconds: number, durationSeconds: number, episodeLabel?: string) => Promise<void>;
+  authModalOpen: boolean;
+  setAuthModalOpen: (open: boolean) => void;
+  toast: string | null;
+  showToast: (msg: string) => void;
+}
+
+const PlatformContext = createContext<PlatformContextValue | null>(null);
+
+export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, authReady } = useAuth();
+
+  const [page, setPage] = useState<AppPage>('home');
+  const [activeCategory, setActiveCategory] = useState<CategorySlug>('smartphones');
+  const [brandFilterHint, setBrandFilterHint] = useState<string>('all');
+  const [globalQuery, setGlobalQuery] = useState('');
+
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>(DEMO_CATALOG_ITEMS);
+  const [ottTitles, setOttTitles] = useState<OttTitle[]>(DEMO_OTT_TITLES);
+  const [providers, setProviders] = useState<ProviderRecord[]>(DEMO_PROVIDERS);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogSource, setCatalogSource] = useState<'firestore' | 'demo'>('demo');
+  const [ottSource, setOttSource] = useState<'firestore' | 'demo'>('demo');
+
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null);
+  const [selectedOtt, setSelectedOtt] = useState<OttTitle | null>(null);
+  const [playingVideo, setPlayingVideo] = useState<{
+    title: OttTitle;
+    videoUrl: string;
+    episodeLabel?: string;
+    startAt?: number;
+  } | null>(null);
+
+  const [savedComparisons, setSavedComparisons] = useState<SavedComparison[]>([]);
+  const [favourites, setFavourites] = useState<FavouriteItem[]>([]);
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>([]);
+  const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedEntry[]>([]);
+  const [recentOttViewed, setRecentOttViewed] = useState<RecentOttEntry[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const storageScope = user?.uid ?? 'guest';
+  const notifKey = `myplatform:notif:${storageScope}`;
+  const searchesKey = `myplatform:searches:${storageScope}`;
+  const recentOttKey = `myplatform:recent-ott:${storageScope}`;
+
+  const pushNotification = useCallback(
+    (
+      title: string,
+      detail: string,
+      kind: NotificationKind,
+      target?: { page?: AppPage; category?: CategorySlug; ottId?: string }
+    ) => {
+      const entry: AppNotification = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        detail,
+        kind,
+        createdAt: new Date().toISOString(),
+        read: false,
+        targetPage: target?.page,
+        targetCategory: target?.category,
+        targetOttId: target?.ottId,
+      };
+      setNotifications((prev) => {
+        const next = [entry, ...prev].slice(0, 40);
+        writeJsonStorage(notifKey, next);
+        return next;
+      });
+    },
+    [notifKey]
+  );
+
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      setNotifications((prev) => {
+        const next = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
+        writeJsonStorage(notifKey, next);
+        return next;
+      });
+    },
+    [notifKey]
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, read: true }));
+      writeJsonStorage(notifKey, next);
+      return next;
+    });
+  }, [notifKey]);
+
+  const clearNotifications = useCallback(() => {
+    setNotifications([]);
+    writeJsonStorage<AppNotification[]>(notifKey, []);
+  }, [notifKey]);
+
+  const recordSearchQuery = useCallback(
+    (query: string) => {
+      const clean = query.trim();
+      if (clean.length < 2) return;
+      setRecentSearches((prev) => {
+        const next = [clean, ...prev.filter((q) => q.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+        writeJsonStorage(searchesKey, next);
+        return next;
+      });
+    },
+    [searchesKey]
+  );
+
+  const clearSearchHistory = useCallback(() => {
+    setRecentSearches([]);
+    writeJsonStorage<string[]>(searchesKey, []);
+  }, [searchesKey]);
+
+  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const refreshCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    try {
+      const [catRes, ottRes, provRes, settingsRes] = await Promise.all([
+        fetchPublishedCatalog(),
+        fetchPublishedOttTitles(),
+        fetchProviders(false),
+        fetchSiteSettings(),
+      ]);
+      setCatalogItems(catRes.items);
+      setCatalogSource(catRes.fromFirestore ? 'firestore' : 'demo');
+      setOttTitles(ottRes.titles);
+      setOttSource(ottRes.fromFirestore ? 'firestore' : 'demo');
+      setProviders(provRes);
+      setSiteSettings(settingsRes);
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshCatalog();
+  }, [refreshCatalog]);
+
+  // Hydrate initial route from URL query params for shareable links & SEO
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const p = params.get('page') as AppPage | null;
+    const cat = params.get('category') as CategorySlug | null;
+    const q = params.get('q');
+    const items = params.get('compare');
+    if (p && ['home', 'compare', 'entertainment', 'search', 'about', 'contact', 'account', 'admin'].includes(p)) {
+      setPage(p);
+    }
+    if (cat) setActiveCategory(cat);
+    if (q) setGlobalQuery(q);
+    if (items) {
+      setCompareIds(items.split(',').filter(Boolean).slice(0, 4));
+    }
+  }, []);
+
+  // Load user private workspace & per-user local activity state when authenticated
+  useEffect(() => {
+    if (!authReady) return;
+    setRecentSearches(readJsonStorage<string[]>(searchesKey, []));
+    setRecentOttViewed(readJsonStorage<RecentOttEntry[]>(recentOttKey, []));
+
+    if (!user) {
+      setSavedComparisons([]);
+      setFavourites([]);
+      setWatchlist([]);
+      setWatchHistory([]);
+      setRecentlyViewed([]);
+      setNotifications(readJsonStorage<AppNotification[]>(notifKey, []));
+      return;
+    }
+
+    const storedRaw = (() => {
+      try {
+        return window.localStorage.getItem(notifKey);
+      } catch {
+        return null;
+      }
+    })();
+    const existingNotifs = readJsonStorage<AppNotification[]>(notifKey, []);
+    setNotifications(existingNotifs);
+
+    fetchUserWorkspace(user.uid)
+      .then((ws) => {
+        setSavedComparisons(ws.savedComparisons);
+        setFavourites(ws.favourites);
+        setWatchlist(ws.watchlist);
+        setWatchHistory(ws.watchHistory);
+        setRecentlyViewed(ws.recentlyViewed);
+
+        if (storedRaw === null) {
+          const seeded: AppNotification[] = [];
+          if (ws.savedComparisons.length > 0 || ws.favourites.length > 0 || ws.watchlist.length > 0) {
+            seeded.push({
+              id: `welcome-${user.uid.slice(0, 6)}`,
+              title: 'Your workspace is synced',
+              detail: `${ws.savedComparisons.length} comparisons, ${ws.favourites.length} favourites, and ${ws.watchlist.length} watchlist titles loaded.`,
+              kind: 'account',
+              createdAt: new Date().toISOString(),
+              read: false,
+              targetPage: 'account',
+            });
+          } else {
+            seeded.push({
+              id: `welcome-${user.uid.slice(0, 6)}`,
+              title: 'Welcome to MyPlatform',
+              detail: 'Save comparisons, favourite products, and build your OTT watchlist to track activity here.',
+              kind: 'account',
+              createdAt: new Date().toISOString(),
+              read: false,
+              targetPage: 'compare',
+            });
+          }
+          setNotifications(seeded);
+          writeJsonStorage(notifKey, seeded);
+        }
+      })
+      .catch((err) => console.warn('Workspace load warning:', err));
+  }, [authReady, user, notifKey, searchesKey, recentOttKey]);
+
+  const navigate = useCallback(
+    (
+      nextPage: AppPage,
+      opts?: { category?: CategorySlug; brand?: string; query?: string; compareIds?: string[]; ottId?: string }
+    ) => {
+      setPage(nextPage);
+      const url = new URL(window.location.href);
+      url.search = '';
+      if (nextPage !== 'home') url.searchParams.set('page', nextPage);
+      if (opts?.category) {
+        setActiveCategory(opts.category);
+        url.searchParams.set('category', opts.category);
+      }
+      if (opts?.brand) {
+        setBrandFilterHint(opts.brand);
+      } else if (nextPage === 'compare' && opts?.category) {
+        setBrandFilterHint('all');
+      }
+      if (opts?.query !== undefined) {
+        setGlobalQuery(opts.query);
+        if (opts.query.trim()) url.searchParams.set('q', opts.query.trim());
+      }
+      if (opts?.compareIds) {
+        setCompareIds(opts.compareIds.slice(0, 4));
+        if (opts.compareIds.length) url.searchParams.set('compare', opts.compareIds.slice(0, 4).join(','));
+      }
+      if (opts?.ottId) {
+        const match = ottTitles.find((t) => t.id === opts.ottId);
+        if (match) setSelectedOtt(match);
+      }
+      window.history.replaceState({}, '', url.toString());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [ottTitles]
+  );
+
+  const toggleCompare = useCallback(
+    (itemId: string): { ok: boolean; message?: string } => {
+      if (compareIds.includes(itemId)) {
+        setCompareIds((prev) => prev.filter((id) => id !== itemId));
+        return { ok: true, message: 'Removed from comparison tray.' };
+      }
+      if (compareIds.length >= 4) {
+        showToast('You can compare up to 4 items side by side.');
+        return { ok: false, message: 'Max 4 items.' };
+      }
+      const target = catalogItems.find((i) => i.id === itemId);
+      if (target && compareIds.length > 0) {
+        const first = catalogItems.find((i) => i.id === compareIds[0]);
+        if (first && first.categorySlug !== target.categorySlug) {
+          setCompareIds([itemId]);
+          setActiveCategory(target.categorySlug);
+          showToast('Comparison reset to keep categories compatible.');
+          return { ok: true };
+        }
+      }
+      if (target) setActiveCategory(target.categorySlug);
+      setCompareIds((prev) => [...prev, itemId]);
+      showToast('Added to comparison tray.');
+      return { ok: true };
+    },
+    [compareIds, catalogItems, showToast]
+  );
+
+  const setCompareIdsDirect = useCallback((ids: string[]) => {
+    setCompareIds(ids.slice(0, 4));
+  }, []);
+
+  const removeCompare = useCallback((itemId: string) => {
+    setCompareIds((prev) => prev.filter((id) => id !== itemId));
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setCompareIds([]);
+  }, []);
+
+  const openItemDetail = useCallback(
+    (item: CatalogItem | null) => {
+      setSelectedItem(item);
+      if (item && user) {
+        void recordRecentlyViewedDoc(user.uid, item).catch(() => {});
+        setRecentlyViewed((prev) => {
+          const filtered = prev.filter((r) => r.itemId !== item.id);
+          return [
+            {
+              id: item.id,
+              ownerId: user.uid,
+              itemId: item.id,
+              categorySlug: item.categorySlug,
+              title: item.title,
+              brandOrProvider: item.brandOrProvider,
+              priceInr: item.priceInr,
+              viewedAt: new Date().toISOString(),
+            },
+            ...filtered,
+          ].slice(0, 20);
+        });
+      }
+    },
+    [user]
+  );
+
+  const openOttDetail = useCallback(
+    (title: OttTitle | null) => {
+      setSelectedOtt(title);
+      if (title) {
+        const entry: RecentOttEntry = {
+          titleId: title.id,
+          title: title.title,
+          type: title.type,
+          language: title.language,
+          releaseYear: title.releaseYear,
+          posterUrl: title.posterUrl,
+          posterTheme: title.posterTheme,
+          viewedAt: new Date().toISOString(),
+        };
+        setRecentOttViewed((prev) => {
+          const next = [entry, ...prev.filter((r) => r.titleId !== title.id)].slice(0, 12);
+          writeJsonStorage(recentOttKey, next);
+          return next;
+        });
+      }
+    },
+    [recentOttKey]
+  );
+
+  const startPlayback = useCallback(
+    (title: OttTitle, videoUrl?: string, episodeLabel?: string, startAt = 0) => {
+      const resolvedUrl = videoUrl || title.videoUrl || '';
+      if (!resolvedUrl) {
+        showToast('No authorized video stream is configured for this title.');
+        return;
+      }
+      setPlayingVideo({ title, videoUrl: resolvedUrl, episodeLabel, startAt });
+      pushNotification(
+        `Started watching ${title.title}`,
+        episodeLabel ? `Resuming ${episodeLabel}` : 'Added to your Continue Watching history.',
+        'playback',
+        { page: 'account' }
+      );
+    },
+    [showToast, pushNotification]
+  );
+
+  const closePlayback = useCallback(() => {
+    setPlayingVideo(null);
+  }, []);
+
+  const saveCurrentComparison = useCallback(
+    async (customTitle: string, items: CatalogItem[]) => {
+      if (!user) {
+        setAuthModalOpen(true);
+        return;
+      }
+      const id = await saveComparisonDoc(user.uid, items[0].categorySlug, customTitle, items);
+      setSavedComparisons((prev) => [
+        {
+          id,
+          ownerId: user.uid,
+          categorySlug: items[0].categorySlug,
+          title: customTitle,
+          itemIds: items.map((i) => i.id),
+          itemTitles: items.map((i) => i.title),
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      showToast('Comparison saved to your dashboard.');
+      pushNotification(
+        'Comparison saved',
+        `"${customTitle}" (${items.length} items) saved to your account.`,
+        'compare',
+        { page: 'compare', category: items[0].categorySlug }
+      );
+    },
+    [user, showToast, pushNotification]
+  );
+
+  const deleteComparison = useCallback(
+    async (id: string) => {
+      if (!user) return;
+      const existing = savedComparisons.find((c) => c.id === id);
+      await removeSavedComparison(user.uid, id);
+      setSavedComparisons((prev) => prev.filter((c) => c.id !== id));
+      showToast('Saved comparison removed.');
+      if (existing) {
+        pushNotification('Comparison removed', `Removed "${existing.title}" from saved comparisons.`, 'compare', {
+          page: 'account',
+        });
+      }
+    },
+    [user, savedComparisons, showToast, pushNotification]
+  );
+
+  const toggleFavourite = useCallback(
+    async (item: CatalogItem): Promise<boolean> => {
+      if (!user) {
+        setAuthModalOpen(true);
+        return false;
+      }
+      const exists = favourites.some((f) => f.itemId === item.id);
+      if (exists) {
+        await removeFavouriteDoc(user.uid, item.id);
+        setFavourites((prev) => prev.filter((f) => f.itemId !== item.id));
+        showToast('Removed from favourites.');
+        return false;
+      }
+      await addFavouriteDoc(user.uid, item);
+      setFavourites((prev) => [
+        {
+          id: item.id,
+          ownerId: user.uid,
+          itemId: item.id,
+          categorySlug: item.categorySlug,
+          title: item.title,
+          brandOrProvider: item.brandOrProvider,
+          priceInr: item.priceInr,
+          isDemo: item.isDemo,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      showToast('Saved to favourites.');
+      pushNotification('Added to favourites', `${item.title} (${item.brandOrProvider})`, 'favourite', {
+        page: 'account',
+      });
+      return true;
+    },
+    [user, favourites, showToast, pushNotification]
+  );
+
+  const toggleWatchlist = useCallback(
+    async (title: OttTitle): Promise<boolean> => {
+      if (!user) {
+        setAuthModalOpen(true);
+        return false;
+      }
+      const exists = watchlist.some((w) => w.titleId === title.id);
+      if (exists) {
+        await removeWatchlistDoc(user.uid, title.id);
+        setWatchlist((prev) => prev.filter((w) => w.titleId !== title.id));
+        showToast('Removed from watchlist.');
+        return false;
+      }
+      await addWatchlistDoc(user.uid, title);
+      setWatchlist((prev) => [
+        {
+          id: title.id,
+          ownerId: user.uid,
+          titleId: title.id,
+          title: title.title,
+          type: title.type,
+          language: title.language,
+          releaseYear: title.releaseYear,
+          posterUrl: title.posterUrl,
+          posterTheme: title.posterTheme,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      showToast('Added to watchlist.');
+      pushNotification('Added to watchlist', `${title.title} (${title.type === 'series' ? 'Web Series' : 'Movie'})`, 'watchlist', {
+        page: 'entertainment',
+        ottId: title.id,
+      });
+      return true;
+    },
+    [user, watchlist, showToast, pushNotification]
+  );
+
+  const saveWatchProgress = useCallback(
+    async (title: OttTitle, progressSeconds: number, durationSeconds: number, episodeLabel?: string) => {
+      if (!user) return;
+      try {
+        await upsertWatchHistoryDoc(user.uid, title, progressSeconds, durationSeconds, episodeLabel);
+        setWatchHistory((prev) => {
+          const rest = prev.filter((w) => w.titleId !== title.id);
+          return [
+            {
+              id: title.id,
+              ownerId: user.uid,
+              titleId: title.id,
+              title: title.title,
+              type: title.type,
+              posterUrl: title.posterUrl,
+              posterTheme: title.posterTheme,
+              progressSeconds: Math.round(progressSeconds),
+              durationSeconds: Math.round(durationSeconds),
+              episodeLabel,
+              updatedAt: new Date().toISOString(),
+            },
+            ...rest,
+          ];
+        });
+      } catch (err) {
+        console.warn('Could not save watch progress:', err);
+      }
+    },
+    [user]
+  );
+
+  return (
+    <PlatformContext.Provider
+      value={{
+        page,
+        activeCategory,
+        brandFilterHint,
+        setBrandFilterHint,
+        globalQuery,
+        navigate,
+        setActiveCategory,
+        setGlobalQuery,
+        catalogItems,
+        ottTitles,
+        providers,
+        siteSettings,
+        catalogLoading,
+        catalogSource,
+        ottSource,
+        refreshCatalog,
+        compareIds,
+        toggleCompare,
+        setCompareIdsDirect,
+        removeCompare,
+        clearCompare,
+        selectedItem,
+        openItemDetail,
+        selectedOtt,
+        openOttDetail,
+        playingVideo,
+        startPlayback,
+        closePlayback,
+        savedComparisons,
+        favourites,
+        watchlist,
+        watchHistory,
+        recentlyViewed,
+        recentOttViewed,
+        recentSearches,
+        recordSearchQuery,
+        clearSearchHistory,
+        notifications,
+        unreadNotificationsCount,
+        pushNotification,
+        markNotificationRead,
+        markAllNotificationsRead,
+        clearNotifications,
+        saveCurrentComparison,
+        deleteComparison,
+        toggleFavourite,
+        toggleWatchlist,
+        saveWatchProgress,
+        authModalOpen,
+        setAuthModalOpen,
+        toast,
+        showToast,
+      }}
+    >
+      {children}
+    </PlatformContext.Provider>
+  );
+};
+
+export function usePlatform(): PlatformContextValue {
+  const ctx = useContext(PlatformContext);
+  if (!ctx) throw new Error('usePlatform must be used inside PlatformProvider');
+  return ctx;
+}
