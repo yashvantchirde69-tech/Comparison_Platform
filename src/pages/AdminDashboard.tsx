@@ -37,6 +37,7 @@ import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { sanitizeUrl, catalogItemSchema, ottTitleSchema, providerSchema, siteSettingsSchema } from '../lib/validation';
 import { BrandMark } from '../components/BrandMark';
 import { AnimatedCounter, Breadcrumbs } from '../components/MotionPrimitives';
+import { BrandedLoader } from '../components/BrandedLoader';
 import {
   initializeDemoCatalogInFirestore,
   fetchAllCatalogForAdmin,
@@ -99,7 +100,7 @@ function parseCsvLine(line: string): string[] {
 }
 
 export const AdminDashboard: React.FC = () => {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, authReady } = useAuth();
   const { theme } = useTheme();
   const {
     catalogSource,
@@ -249,6 +250,10 @@ export const AdminDashboard: React.FC = () => {
       return true;
     });
   }, [items, catFilter, searchItem]);
+
+  if (!authReady) {
+    return <BrandedLoader mode="page" label="Verifying workspace access…" />;
+  }
 
   if (!user) {
     return (

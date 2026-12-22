@@ -22,12 +22,14 @@ import { getCategoryBySlug } from '../data/categories';
 import { profileSchema } from '../lib/validation';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { BrandMark } from '../components/BrandMark';
+import { MyPlatformLogo } from '../components/MyPlatformLogo';
 import { AnimatedCounter, Breadcrumbs } from '../components/MotionPrimitives';
+import { BrandedLoader } from '../components/BrandedLoader';
 
 type Tab = 'comparisons' | 'favourites' | 'watchlist' | 'history' | 'viewed' | 'activity' | 'profile';
 
 export const AccountPage: React.FC = () => {
-  const { user, profile, isAdmin, logout, updateUserProfile } = useAuth();
+  const { user, profile, authReady, isAdmin, logout, updateUserProfile } = useAuth();
   const {
     savedComparisons,
     favourites,
@@ -154,22 +156,26 @@ export const AccountPage: React.FC = () => {
     return events.sort((a, b) => b.ts - a.ts).slice(0, 20);
   }, [user, savedComparisons, favourites, watchlist, watchHistory, notifications, catalogItems, ottTitles, navigate, openItemDetail, openOttDetail, startPlayback, resolveResumeUrl]);
 
+  if (!authReady) {
+    return <BrandedLoader mode="page" label="Loading your workspace…" />;
+  }
+
   if (!user) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <div className="h-12 w-12 rounded-xl bg-[#DBEAFE] dark:bg-blue-900/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mx-auto">
-          <User className="h-6 w-6" />
+      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-5 animate-fade-up">
+        <div className="flex justify-center">
+          <MyPlatformLogo size="md" />
         </div>
         <h1 className="text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
-          Your MyPlatform Account
+          Your Personal Workspace
         </h1>
-        <p className="text-sm text-[#64748B] dark:text-slate-400">
+        <p className="text-sm text-[#64748B] dark:text-slate-400 max-w-md mx-auto leading-relaxed">
           Sign in to manage saved comparisons, favourite products, OTT watchlists, and playback history across sessions.
         </p>
         <button
           type="button"
           onClick={() => setAuthModalOpen(true)}
-          className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+          className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg mp-btn-press shadow-xs cursor-pointer"
         >
           Sign In / Create Account
         </button>
@@ -238,6 +244,10 @@ export const AccountPage: React.FC = () => {
             {userInitial}
           </div>
           <div className="min-w-0">
+            <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#2563EB] dark:text-blue-400">
+              <MyPlatformLogo variant="mark" size="xs" className="h-4 w-4" />
+              <span>MyPlatform Workspace</span>
+            </div>
             <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white truncate">
               {profile?.displayName || user.displayName || 'My Account'}
             </h1>

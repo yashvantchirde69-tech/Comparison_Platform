@@ -291,6 +291,19 @@ html.dark .hero-gradient-aura {
   animation: mpFloatAlt 13s ease-in-out infinite;
 }
 
+@keyframes mpLoaderBar {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-loader-bar {
+  animation: mpLoaderBar 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 /* Tactile card lift strictly on pointer hover devices + clean touch press */
 .mp-card-interactive {
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),

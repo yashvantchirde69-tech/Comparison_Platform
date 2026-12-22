@@ -37,9 +37,21 @@ export function getRouteSeoMeta(page: AppPage, activeCategory?: CategorySlug): R
       };
     case 'contact':
       return {
-        title: `Contact ${SITE_NAME} – Data Corrections & Enquiries`,
+        title: `Contact ${SITE_NAME} – Enquiries & Data Fixes`,
         description:
           'Submit a data correction, verification request, partnership enquiry, or product demo message directly to the MyPlatform team.',
+      };
+    case 'privacy':
+      return {
+        title: `Privacy Policy | ${SITE_NAME}`,
+        description:
+          'Read how MyPlatform handles Firebase authentication, isolated user workspaces, browser storage preferences, and contact enquiries transparently.',
+      };
+    case 'terms':
+      return {
+        title: `Terms & Conditions | ${SITE_NAME}`,
+        description:
+          'Review acceptable use guidelines, Demo Data disclaimers, authorized sample media notes, and third-party trademark notices for MyPlatform.',
       };
     case 'account':
       return {

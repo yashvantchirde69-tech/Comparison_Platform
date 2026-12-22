@@ -4,24 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MyPlatform – One Platform. Everything Compared.</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
     <meta
       name="description"
-      content="Compare smartphones, mobile recharge plans, broadband, OTT subscriptions, laptops, credit cards, insurance, appliances and discover movies and web series in India."
+      content="Compare smartphones, mobile recharge plans, broadband, OTT subscriptions, laptops, credit cards, insurance, and appliances in India with INR pricing."
     />
     <meta property="og:title" content="MyPlatform – One Platform. Everything Compared." />
     <meta
       property="og:description"
-      content="Unified 12-category comparison engine for India and OTT entertainment discovery hub with watchlists and verified demo listings."
+      content="Unified 12-category comparison engine for India (INR) and OTT entertainment discovery hub with watchlists and labeled demo listings."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:site_name" content="MyPlatform" />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:alt" content="MyPlatform unified comparison platform and OTT entertainment hub showcase" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MyPlatform – One Platform. Everything Compared." />
     <meta
       name="twitter:description"
       content="Compare products, plans, and subscriptions across 12 categories and explore movies and web series on MyPlatform."
     />
-    <meta name="theme-color" content="#172554" />
+    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta name="theme-color" content="#172554" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1120" media="(prefers-color-scheme: dark)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -45,7 +52,21 @@
     </script>
   </head>
   <body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#DBEAFE] selection:text-[#172554]">
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F8FAFC;font-family:'Plus Jakarta Sans',system-ui,sans-serif">
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg width="36" height="36" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#172554" />
+            <rect x="6.5" y="9" width="4.2" height="14" rx="1.4" fill="#FFFFFF" />
+            <rect x="21.3" y="9" width="4.2" height="14" rx="1.4" fill="#FFFFFF" />
+            <path d="M8.8 10.6L16 19L23.2 10.6" stroke="#3B82F6" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="16" cy="9.4" r="1.7" fill="#60A5FA" />
+          </svg>
+          <span style="font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#172554">My<span style="color:#2563EB">Platform</span></span>
+        </div>
+        <span style="font-size:12px;font-weight:500;color:#64748B">Loading workspace…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

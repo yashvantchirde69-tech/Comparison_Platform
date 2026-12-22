@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
 import { CATEGORIES } from '../data/categories';
 import { RevealOnScroll } from './MotionPrimitives';
+import { MyPlatformLogo } from './MyPlatformLogo';
 
 export const Footer: React.FC = () => {
   const { isAdmin } = useAuth();
@@ -15,12 +16,14 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-4 space-y-4">
             <div>
-              <p className="font-display text-xl font-bold tracking-tight text-[#172554] dark:text-white">
-                {siteSettings.siteName}
-              </p>
-              <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-0.5">
-                {siteSettings.tagline}
-              </p>
+              <button
+                type="button"
+                onClick={() => navigate('home')}
+                aria-label="MyPlatform home"
+                className="cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <MyPlatformLogo size="md" subtitle={siteSettings.tagline} />
+              </button>
             </div>
             <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed max-w-sm">
               Structured multi-category comparison across devices, telecom, broadband, finance, and appliances alongside authorized OTT discovery.
@@ -157,11 +160,36 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-[#E2E8F0] dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#64748B] dark:text-slate-400">
-          <p className="sm:whitespace-nowrap">
-            © {new Date().getFullYear()} {siteSettings.siteName} · All rights reserved
-          </p>
-          <p className="max-w-xl leading-relaxed">
+        <div className="mt-12 pt-6 border-t border-[#E2E8F0] dark:border-slate-800 space-y-3 text-xs text-[#64748B] dark:text-slate-400">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <p className="sm:whitespace-nowrap">
+              © {new Date().getFullYear()} {siteSettings.siteName} · All rights reserved
+            </p>
+            <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <button
+                type="button"
+                onClick={() => navigate('privacy')}
+                className="hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('terms')}
+                className="hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors cursor-pointer"
+              >
+                Terms &amp; Conditions
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('contact')}
+                className="hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors cursor-pointer"
+              >
+                Data Corrections
+              </button>
+            </nav>
+          </div>
+          <p className="max-w-3xl leading-relaxed">
             Illustrative starter records carry an explicit Demo Data label. Always confirm final prices, telecom tariffs, insurance brochures, and bank MITC directly with official providers.
           </p>
         </div>

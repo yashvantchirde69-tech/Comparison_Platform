@@ -77,26 +77,29 @@ export const ItemDetailModal: React.FC = () => {
               <ProductVisual item={selectedItem} imageOverride={activeImage} className="h-52" zoomOnHover={false} />
               {gallery.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                  {gallery.map((imgUrl, idx) => (
-                    <button
-                      key={imgUrl}
-                      type="button"
-                      onClick={() => setActiveImage(imgUrl)}
-                      aria-label={`View gallery image ${idx + 1}`}
-                      className={`h-14 w-16 rounded-lg overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
-                        activeImage === imgUrl
-                          ? 'border-[#2563EB] shadow-xs'
-                          : 'border-[#E2E8F0] dark:border-slate-700 opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={imgUrl}
-                        alt={`${selectedItem.title} view ${idx + 1}`}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
+                  {gallery
+                    .map((url) => sanitizeUrl(url))
+                    .filter(Boolean)
+                    .map((imgUrl, idx) => (
+                      <button
+                        key={imgUrl}
+                        type="button"
+                        onClick={() => setActiveImage(imgUrl)}
+                        aria-label={`View gallery image ${idx + 1}`}
+                        className={`h-14 w-16 rounded-lg overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
+                          activeImage === imgUrl
+                            ? 'border-[#2563EB] shadow-xs'
+                            : 'border-[#E2E8F0] dark:border-slate-700 opacity-75 hover:opacity-100'
+                        }`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`${selectedItem.title} view ${idx + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
                 </div>
               )}
             </div>

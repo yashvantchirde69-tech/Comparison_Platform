@@ -11,6 +11,7 @@ import { ItemDetailModal } from './components/ItemDetailModal';
 import { OttDetailModal } from './components/OttDetailModal';
 import { VideoPlayerModal } from './components/VideoPlayerModal';
 import { BackToTopButton } from './components/MotionPrimitives';
+import { BrandedLoader } from './components/BrandedLoader';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
@@ -31,15 +32,11 @@ const AccountPage = lazy(() =>
 const AdminDashboard = lazy(() =>
   import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
-
-const PageFallback: React.FC = () => (
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center gap-3">
-    <div
-      aria-hidden="true"
-      className="h-8 w-8 rounded-full border-2 border-[#E2E8F0] dark:border-slate-700 border-t-[#2563EB] animate-spin"
-    />
-    <p className="text-sm text-[#64748B] dark:text-slate-400">Loading page...</p>
-  </div>
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage }))
 );
 
 const AppShell: React.FC = () => {
@@ -56,13 +53,15 @@ const AppShell: React.FC = () => {
       <Header />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <div key={page} className="animate-page-in">
-          <Suspense fallback={<PageFallback />}>
+          <Suspense fallback={<BrandedLoader mode="page" />}>
             {page === 'home' && <HomePage />}
             {page === 'compare' && <ComparePage />}
             {page === 'entertainment' && <EntertainmentPage />}
             {page === 'search' && <SearchPage />}
             {page === 'about' && <AboutPage />}
             {page === 'contact' && <ContactPage />}
+            {page === 'privacy' && <PrivacyPolicyPage />}
+            {page === 'terms' && <TermsPage />}
             {page === 'account' && <AccountPage />}
             {page === 'admin' && <AdminDashboard />}
             {page === 'not-found' && <NotFoundPage />}

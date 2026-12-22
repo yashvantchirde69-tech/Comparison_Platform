@@ -230,6 +230,8 @@ export type AppPage =
   | 'search'
   | 'about'
   | 'contact'
+  | 'privacy'
+  | 'terms'
   | 'account'
   | 'admin'
   | 'not-found';

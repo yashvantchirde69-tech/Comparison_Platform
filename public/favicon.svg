@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="mpBg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#172554" />
+    </linearGradient>
+    <linearGradient id="mpChevron" x1="9" y1="9" x2="23" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#mpBg)" />
+  <rect x="6.5" y="9" width="4.2" height="14" rx="1.4" fill="#FFFFFF" />
+  <rect x="21.3" y="9" width="4.2" height="14" rx="1.4" fill="#FFFFFF" />
+  <path
+    d="M8.8 10.6L16 19L23.2 10.6"
+    stroke="url(#mpChevron)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="16" cy="9.4" r="1.7" fill="#60A5FA" />
+</svg>

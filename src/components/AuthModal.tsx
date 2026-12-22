@@ -3,11 +3,12 @@ import { X, Mail, Lock, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
+import { MyPlatformLogo } from './MyPlatformLogo';
 
 type AuthMode = 'login' | 'signup' | 'reset';
 
 export const AuthModal: React.FC = () => {
-  const { authModalOpen, setAuthModalOpen, showToast } = usePlatform();
+  const { authModalOpen, setAuthModalOpen, navigate, showToast } = usePlatform();
   const { signInGoogle, signInEmail, signUpEmail, resetPassword } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>('login');
@@ -83,6 +84,9 @@ export const AuthModal: React.FC = () => {
       >
         <div className="flex items-start justify-between mb-5">
           <div>
+            <div className="mb-3">
+              <MyPlatformLogo size="sm" />
+            </div>
             <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">
               {mode === 'login' ? 'Welcome back' : mode === 'signup' ? 'Create account' : 'Reset password'}
             </h2>
@@ -245,7 +249,29 @@ export const AuthModal: React.FC = () => {
         </div>
 
         <p className="mt-4 text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed text-center">
-          Browsing and comparing require no account. Sign in to sync saved comparisons, favourites, watchlists, and playback history.
+          Browsing and comparing require no account. By continuing, you acknowledge our{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setAuthModalOpen(false);
+              navigate('privacy');
+            }}
+            className="text-[#2563EB] dark:text-blue-400 hover:underline font-medium cursor-pointer"
+          >
+            Privacy Policy
+          </button>{' '}
+          and{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setAuthModalOpen(false);
+              navigate('terms');
+            }}
+            className="text-[#2563EB] dark:text-blue-400 hover:underline font-medium cursor-pointer"
+          >
+            Terms &amp; Conditions
+          </button>
+          .
         </p>
       </div>
     </div>

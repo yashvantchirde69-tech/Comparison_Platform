@@ -274,7 +274,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Hydrate initial route from URL query params / pathname and handle Back/Forward
   useEffect(() => {
-    const VALID_PAGES = new Set<AppPage>(['home', 'compare', 'entertainment', 'search', 'about', 'contact', 'account', 'admin']);
+    const VALID_PAGES = new Set<AppPage>(['home', 'compare', 'entertainment', 'search', 'about', 'contact', 'privacy', 'terms', 'account', 'admin']);
     const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.slug));
 
     const applyUrl = () => {
