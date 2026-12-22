@@ -6,17 +6,16 @@ import {
   X,
   Clock,
   Film,
-  Layers,
-  Package,
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
 import { CATEGORIES, CATEGORY_SECTIONS, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
 import { formatINR } from '../lib/formatters';
 import { PosterCard } from '../components/PosterCard';
 import { BrandMark } from '../components/BrandMark';
+import { CategoryThumb } from '../components/CategoryThumb';
 import { ProductVisual } from '../components/ProductVisual';
 import { Breadcrumbs } from '../components/MotionPrimitives';
-import type { CategorySlug } from '../types';
+import type { CatalogItem, CategorySlug } from '../types';
 
 function matchesAllTokens(haystack: string, tokens: string[]): boolean {
   if (tokens.length === 0) return true;
@@ -122,6 +121,8 @@ export const SearchPage: React.FC = () => {
       kind: 'category' | 'product' | 'ott';
       label: string;
       sublabel: string;
+      categorySlug?: CategorySlug;
+      item?: CatalogItem;
       onSelect: () => void;
     }[] = [];
 
@@ -131,6 +132,7 @@ export const SearchPage: React.FC = () => {
         kind: 'category',
         label: cat.name,
         sublabel: 'Comparison Category',
+        categorySlug: cat.slug,
         onSelect: () => {
           recordSearchQuery(globalQuery);
           setSuggestOpen(false);
@@ -144,7 +146,9 @@ export const SearchPage: React.FC = () => {
         key: `prod-${item.id}`,
         kind: 'product',
         label: item.title,
-        sublabel: `${item.brandOrProvider} · ${cat.shortName} · ${formatINR(item.priceInr)}`,
+        sublabel: `${item.brandOrProvider} · ${cat.shortName} · ${formatINR(item.priceInr)}${item.isDemo ? ' · Demo' : ' · Live'}`,
+        categorySlug: item.categorySlug,
+        item,
         onSelect: () => {
           recordSearchQuery(globalQuery);
           setSuggestOpen(false);
@@ -248,15 +252,19 @@ export const SearchPage: React.FC = () => {
                     onClick={s.onSelect}
                     className="group/s w-full px-4 py-2.5 text-left flex items-center gap-3 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                   >
-                    <span className="h-7 w-7 rounded-md bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
-                      {s.kind === 'category' ? (
-                        <Layers className="h-3.5 w-3.5" />
-                      ) : s.kind === 'ott' ? (
-                        <Film className="h-3.5 w-3.5" />
-                      ) : (
-                        <Package className="h-3.5 w-3.5" />
-                      )}
-                    </span>
+                    {s.item ? (
+                      <div className="h-9 w-12 shrink-0 overflow-hidden rounded-md">
+                        <ProductVisual item={s.item} className="h-full" showBrandBadge={false} zoomOnHover={false} compact />
+                      </div>
+                    ) : s.categorySlug ? (
+                      <div className="h-9 w-12 shrink-0 overflow-hidden rounded-md">
+                        <CategoryThumb slug={s.categorySlug} name={s.label} className="h-full w-full" zoomOnHover={false} roundedClass="rounded-md" />
+                      </div>
+                    ) : (
+                      <span className="h-9 w-12 rounded-md bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <Film className="h-4 w-4" />
+                      </span>
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-[#0F172A] dark:text-white truncate">{s.label}</p>
                       <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{s.sublabel}</p>

@@ -22,6 +22,8 @@ import { getCategoryBySlug } from '../data/categories';
 import { profileSchema } from '../lib/validation';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { BrandMark } from '../components/BrandMark';
+import { CategoryThumb } from '../components/CategoryThumb';
+import { ProductVisual } from '../components/ProductVisual';
 import { MyPlatformLogo } from '../components/MyPlatformLogo';
 import { AnimatedCounter, Breadcrumbs } from '../components/MotionPrimitives';
 import { BrandedLoader } from '../components/BrandedLoader';
@@ -458,21 +460,29 @@ export const AccountPage: React.FC = () => {
                     return (
                       <div
                         key={fav.itemId}
-                        className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4 shadow-xs"
+                        className="group bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/40 dark:hover:border-blue-500/40 rounded-xl p-4 flex flex-col justify-between gap-3.5 mp-card-interactive"
                       >
-                        <div>
-                          <div className="flex items-center gap-2 mb-2">
-                            <BrandMark name={fav.brandOrProvider} size="xs" />
-                            <p className="text-xs text-[#64748B] dark:text-slate-400">
-                              {fav.brandOrProvider} · {getCategoryBySlug(fav.categorySlug).shortName}
+                        <div className="space-y-3">
+                          {fullItem ? (
+                            <ProductVisual item={fullItem} className="h-28" />
+                          ) : (
+                            <CategoryThumb slug={fav.categorySlug} name={fav.title} className="h-28" />
+                          )}
+                          <div>
+                            <div className="flex items-center gap-2 mb-1.5">
+                              <BrandMark name={fav.brandOrProvider} size="xs" />
+                              <p className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                                {fav.brandOrProvider} · {getCategoryBySlug(fav.categorySlug).shortName}
+                                {fav.isDemo ? ' · Demo' : ''}
+                              </p>
+                            </div>
+                            <h3 className="text-base font-semibold text-[#0F172A] dark:text-white leading-snug">
+                              {fav.title}
+                            </h3>
+                            <p className="font-mono text-base font-bold tabular-nums text-[#0F172A] dark:text-white mt-1.5">
+                              {formatINR(fav.priceInr)}
                             </p>
                           </div>
-                          <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">
-                            {fav.title}
-                          </h3>
-                          <p className="font-mono text-base font-bold tabular-nums text-[#0F172A] dark:text-white mt-2">
-                            {formatINR(fav.priceInr)}
-                          </p>
                         </div>
                         <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
                           <button
@@ -634,16 +644,22 @@ export const AccountPage: React.FC = () => {
                           type="button"
                           disabled={!fullItem}
                           onClick={() => fullItem && openItemDetail(fullItem)}
-                          className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 rounded-xl p-5 shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-[#E2E8F0] dark:disabled:hover:border-slate-800"
+                          className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 rounded-xl p-4 mp-card-interactive cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-3.5"
                         >
-                          <div className="flex items-center gap-2 mb-2">
-                            <BrandMark name={rv.brandOrProvider} size="xs" />
-                            <p className="text-xs text-[#64748B] dark:text-slate-400">{rv.brandOrProvider}</p>
+                          <div className="h-16 w-20 shrink-0 rounded-md overflow-hidden">
+                            {fullItem ? (
+                              <ProductVisual item={fullItem} className="h-full" showBrandBadge={false} zoomOnHover={true} compact />
+                            ) : (
+                              <CategoryThumb slug={rv.categorySlug} name={rv.title} className="h-full w-full" zoomOnHover={false} roundedClass="rounded-md" />
+                            )}
                           </div>
-                          <p className="text-sm font-semibold text-[#0F172A] dark:text-white">{rv.title}</p>
-                          <p className="font-mono text-sm font-bold text-[#2563EB] dark:text-blue-400 tabular-nums mt-2">
-                            {formatINR(rv.priceInr)}
-                          </p>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs text-[#64748B] dark:text-slate-400 truncate">{rv.brandOrProvider}</p>
+                            <p className="text-sm font-semibold text-[#0F172A] dark:text-white truncate mt-0.5">{rv.title}</p>
+                            <p className="font-mono text-sm font-bold text-[#2563EB] dark:text-blue-400 tabular-nums mt-1">
+                              {formatINR(rv.priceInr)}
+                            </p>
+                          </div>
                         </button>
                       );
                     })}

@@ -1,4 +1,5 @@
-import type { CatalogItem, OttTitle } from '../types';
+import type { CatalogItem, CategorySlug, OttTitle } from '../types';
+import { CATEGORY_COVER_MAP, LISTING_IMAGE_MAP } from './listingImageMap';
 
 export const PRODUCT_IMAGES = {
   heroShowcase: '/src/assets/images/hero_myplatform_showcase_1797831095543.jpg',
@@ -21,6 +22,19 @@ export const PRODUCT_IMAGES = {
   airConditioner: '/src/assets/images/prod_ac_inverter_1797834948383.jpg',
   refrigerator: '/src/assets/images/prod_fridge_double_1797834947799.jpg',
   washingMachine: '/src/assets/images/prod_washer_frontload_1797834951233.jpg',
+  // Studio category photographs (Turn 2 & Turn 3)
+  vehicleEv: '/src/assets/images/cat_vehicles_ev_1797931107378.jpg',
+  twoWheeler: '/src/assets/images/cat_two_wheeler_1797931108256.jpg',
+  cameraMirrorless: '/src/assets/images/cat_camera_mirrorless_1797931108471.jpg',
+  gamingConsole: '/src/assets/images/cat_gaming_console_1797931108803.jpg',
+  monitorDesk: '/src/assets/images/cat_monitor_desk_1797931109627.jpg',
+  travelHotel: '/src/assets/images/cat_travel_hotel_1797931111229.jpg',
+  creditCardsStudio: '/src/assets/images/cat_credit_cards_studio_1797932097437.jpg',
+  wifiRouterStudio: '/src/assets/images/cat_wifi_router_studio_1797932098139.jpg',
+  ottLivingRoomStudio: '/src/assets/images/cat_ott_livingroom_studio_1797932098041.jpg',
+  printerScannerStudio: '/src/assets/images/cat_printer_scanner_studio_1797932099527.jpg',
+  healthCareStudio: '/src/assets/images/cat_health_care_studio_1797932101060.jpg',
+  cybersecurityDeskStudio: '/src/assets/images/cat_cybersecurity_desk_studio_1797932101458.jpg',
 } as const;
 
 export const OTT_POSTERS = {
@@ -37,110 +51,60 @@ const GROUP_COLLECTION_URLS = new Set<string>([
   PRODUCT_IMAGES.devicesCollection,
 ]);
 
+// Curated studio product shots preserved for the original flagship hero demo listings
+const FLAGSHIP_STUDIO_BY_ID: Record<string, string> = {
+  'phone-demo-nova-pro': PRODUCT_IMAGES.smartphone,
+  'phone-demo-galaxy-s24': PRODUCT_IMAGES.phoneObsidian,
+  'phone-demo-oneplus-13r': PRODUCT_IMAGES.phoneMint,
+  'phone-demo-pixel-9a': PRODUCT_IMAGES.phoneAndroid,
+  'laptop-demo-macbook-air': PRODUCT_IMAGES.laptop,
+  'laptop-demo-ideapad': PRODUCT_IMAGES.laptopBusiness,
+  'laptop-demo-rog': PRODUCT_IMAGES.laptopDark,
+  'tablet-demo-ipad-air': PRODUCT_IMAGES.tablet,
+  'tablet-demo-tab-s9fe': PRODUCT_IMAGES.tabletSlate,
+  'watch-demo-apple-se': PRODUCT_IMAGES.smartwatch,
+  'watch-demo-amazfit-balance': PRODUCT_IMAGES.watchRound,
+  'audio-demo-sony-xm5': PRODUCT_IMAGES.headphones,
+  'audio-demo-airpods-pro': PRODUCT_IMAGES.earbuds,
+  'app-demo-lg-fridge': PRODUCT_IMAGES.refrigerator,
+  'app-demo-sony-tv': PRODUCT_IMAGES.smartTv,
+  'app-demo-daikin-ac': PRODUCT_IMAGES.airConditioner,
+  'app-demo-bosch-washer': PRODUCT_IMAGES.washingMachine,
+};
+
 /**
- * Returns the primary and gallery studio images for a catalog item.
- * Always preserves an explicit item.imageUrl (except legacy group-shot fallbacks on single-device listings).
- * Telecom, banking, OTT plans, and insurance policies intentionally show crisp BrandMark cards instead of unrelated photos.
+ * Returns the verified local photographic cover image for ANY of the 50 comparison categories.
+ * Every category maps to a real photograph (studio photography or Shopify Burst Free Commercial License).
+ */
+export function getCategoryCoverImage(slug: CategorySlug): string {
+  return CATEGORY_COVER_MAP[slug] || PRODUCT_IMAGES.heroShowcase;
+}
+
+/**
+ * Resolves the primary and gallery REAL photographs for any catalog listing deterministically:
+ * 1. Explicit non-group item.imageUrl (live Firestore records & original studio demo items).
+ * 2. Curated local studio product shots for original flagship demo hardware items.
+ * 3. Explicit per-listing map (LISTING_IMAGE_MAP) containing 500 distinct local real photographs.
+ * 4. Category photographic cover fallback (never SVG illustrations or vector artwork).
  */
 export function resolveProductImages(item: CatalogItem): { primary: string; gallery: string[] } {
   const rawExplicit = item.imageUrl?.trim() || '';
   const isSpecificExplicit = Boolean(rawExplicit && !GROUP_COLLECTION_URLS.has(rawExplicit));
-  const titleLower = item.title.toLowerCase();
-  const brandLower = item.brandOrProvider.toLowerCase();
-  const typeLower = (item.itemType || '').toLowerCase();
-  const idLower = item.id.toLowerCase();
+  const flagshipStudio = FLAGSHIP_STUDIO_BY_ID[item.id];
+  const mappedPhoto = LISTING_IMAGE_MAP[item.id];
+  const categoryCover = getCategoryCoverImage(item.categorySlug);
 
-  if (item.categorySlug === 'smartphones') {
-    let fallback: string = PRODUCT_IMAGES.smartphone;
-    if (titleLower.includes('galaxy') || brandLower.includes('samsung') || idLower.includes('s24')) {
-      fallback = PRODUCT_IMAGES.phoneObsidian;
-    } else if (titleLower.includes('oneplus') || brandLower.includes('oneplus') || idLower.includes('13r')) {
-      fallback = PRODUCT_IMAGES.phoneMint;
-    } else if (titleLower.includes('pixel') || brandLower.includes('google')) {
-      fallback = PRODUCT_IMAGES.phoneAndroid;
-    }
-    const primary = isSpecificExplicit ? rawExplicit : fallback;
-    return {
-      primary,
-      gallery: Array.from(new Set([primary, PRODUCT_IMAGES.devicesCollection, PRODUCT_IMAGES.heroShowcase])),
-    };
-  }
-  if (item.categorySlug === 'laptops') {
-    let fallback: string = PRODUCT_IMAGES.laptop;
-    if (titleLower.includes('ideapad') || brandLower.includes('lenovo') || typeLower.includes('business')) {
-      fallback = PRODUCT_IMAGES.laptopBusiness;
-    } else if (
-      titleLower.includes('rog') ||
-      titleLower.includes('zephyrus') ||
-      brandLower.includes('asus') ||
-      typeLower.includes('gaming')
-    ) {
-      fallback = PRODUCT_IMAGES.laptopDark;
-    }
-    const primary = isSpecificExplicit ? rawExplicit : fallback;
-    return {
-      primary,
-      gallery: Array.from(new Set([primary, PRODUCT_IMAGES.heroShowcase])),
-    };
-  }
-  if (item.categorySlug === 'audio') {
-    const isEarbuds =
-      titleLower.includes('bud') ||
-      titleLower.includes('pod') ||
-      titleLower.includes('earbud') ||
-      titleLower.includes('tws') ||
-      typeLower.includes('earbud') ||
-      typeLower.includes('in-ear');
-    const fallback: string = isEarbuds ? PRODUCT_IMAGES.earbuds : PRODUCT_IMAGES.headphones;
-    const primary = isSpecificExplicit ? rawExplicit : fallback;
-    return {
-      primary,
-      gallery: Array.from(new Set([primary, PRODUCT_IMAGES.devicesCollection])),
-    };
-  }
-  if (item.categorySlug === 'tablets') {
-    const fallback: string =
-      titleLower.includes('galaxy') || brandLower.includes('samsung') || titleLower.includes('tab s')
-        ? PRODUCT_IMAGES.tabletSlate
-        : PRODUCT_IMAGES.tablet;
-    const primary = isSpecificExplicit ? rawExplicit : fallback;
-    return {
-      primary,
-      gallery: Array.from(new Set([primary, PRODUCT_IMAGES.heroShowcase])),
-    };
-  }
-  if (item.categorySlug === 'smartwatches') {
-    const fallback: string =
-      titleLower.includes('amazfit') ||
-      brandLower.includes('amazfit') ||
-      titleLower.includes('round') ||
-      titleLower.includes('balance')
-        ? PRODUCT_IMAGES.watchRound
-        : PRODUCT_IMAGES.smartwatch;
-    const primary = isSpecificExplicit ? rawExplicit : fallback;
-    return {
-      primary,
-      gallery: Array.from(new Set([primary, PRODUCT_IMAGES.devicesCollection])),
-    };
-  }
-  if (item.categorySlug === 'home-appliances') {
-    if (isSpecificExplicit) return { primary: rawExplicit, gallery: [rawExplicit] };
-    if (titleLower.includes('tv') || titleLower.includes('bravia') || typeLower.includes('television')) {
-      return { primary: PRODUCT_IMAGES.smartTv, gallery: [PRODUCT_IMAGES.smartTv] };
-    }
-    if (titleLower.includes('ac') || titleLower.includes('air conditioner') || typeLower.includes('air conditioner')) {
-      return { primary: PRODUCT_IMAGES.airConditioner, gallery: [PRODUCT_IMAGES.airConditioner] };
-    }
-    if (titleLower.includes('fridge') || titleLower.includes('refrigerator') || typeLower.includes('refrigerator')) {
-      return { primary: PRODUCT_IMAGES.refrigerator, gallery: [PRODUCT_IMAGES.refrigerator] };
-    }
-    if (titleLower.includes('wash') || titleLower.includes('bosch') || typeLower.includes('washing')) {
-      return { primary: PRODUCT_IMAGES.washingMachine, gallery: [PRODUCT_IMAGES.washingMachine] };
-    }
-    return { primary: '', gallery: [] };
-  }
+  const primary = isSpecificExplicit
+    ? rawExplicit
+    : flagshipStudio || mappedPhoto || categoryCover;
 
-  return rawExplicit ? { primary: rawExplicit, gallery: [rawExplicit] } : { primary: '', gallery: [] };
+  const gallery = Array.from(
+    new Set(
+      [primary, mappedPhoto, categoryCover].filter((u): u is string => Boolean(u))
+    )
+  );
+
+  return { primary, gallery };
 }
 
 /**

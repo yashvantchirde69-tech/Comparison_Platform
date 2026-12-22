@@ -11,7 +11,6 @@ import {
   Shield,
   Film,
   Tv,
-  Package,
   X,
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
@@ -19,12 +18,13 @@ import { CATEGORY_SECTIONS, CATEGORIES, getCategoriesBySection, getCategoryBySlu
 import { HERO_IMAGE } from '../data/demoCatalog';
 import { formatINR } from '../lib/formatters';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { CategoryThumb } from '../components/CategoryThumb';
 import { PosterCard } from '../components/PosterCard';
 import { ProductVisual } from '../components/ProductVisual';
 import { BrandMark, POPULAR_BRANDS } from '../components/BrandMark';
 import { AnimatedCounter, RevealOnScroll, SkeletonCard } from '../components/MotionPrimitives';
 import { PRODUCT_IMAGES } from '../data/productAssets';
-import type { CatalogItem, CategorySection } from '../types';
+import type { CatalogItem, CategorySection, CategorySlug } from '../types';
 
 const FAQS = [
   {
@@ -94,7 +94,15 @@ export const HomePage: React.FC = () => {
     const tokens = q.split(/\s+/).filter(Boolean);
     const matchesAll = (s: string) => tokens.every((t) => s.includes(t));
 
-    const results: { key: string; kind: 'category' | 'product' | 'ott'; label: string; sub: string; action: () => void }[] = [];
+    const results: {
+      key: string;
+      kind: 'category' | 'product' | 'ott';
+      label: string;
+      sub: string;
+      categorySlug?: CategorySlug;
+      item?: CatalogItem;
+      action: () => void;
+    }[] = [];
     for (const cat of CATEGORIES) {
       const catHay = `${cat.name} ${cat.shortName} ${cat.slug} ${cat.section} ${(cat.keywords || []).join(' ')}`.toLowerCase();
       if (matchesAll(catHay)) {
@@ -103,6 +111,7 @@ export const HomePage: React.FC = () => {
           kind: 'category',
           label: cat.name,
           sub: 'Comparison Category',
+          categorySlug: cat.slug,
           action: () => {
             recordSearchQuery(heroSearch);
             setHeroSuggestOpen(false);
@@ -119,7 +128,9 @@ export const HomePage: React.FC = () => {
           key: `hp-${item.id}`,
           kind: 'product',
           label: item.title,
-          sub: `${item.brandOrProvider} · ${cat.shortName} · ${formatINR(item.priceInr)}`,
+          sub: `${item.brandOrProvider} · ${cat.shortName} · ${formatINR(item.priceInr)}${item.isDemo ? ' · Demo' : ' · Live'}`,
+          categorySlug: item.categorySlug,
+          item,
           action: () => {
             recordSearchQuery(heroSearch);
             setHeroSuggestOpen(false);
@@ -247,17 +258,21 @@ export const HomePage: React.FC = () => {
                           role="option"
                           aria-selected="false"
                           onClick={s.action}
-                          className="group/s w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                          className="group/s w-full px-3.5 py-2.5 text-left flex items-center gap-3 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                         >
-                          <span className="h-6 w-6 rounded-md bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
-                            {s.kind === 'category' ? (
-                              <Layers className="h-3 w-3" />
-                            ) : s.kind === 'ott' ? (
-                              <Film className="h-3 w-3" />
-                            ) : (
-                              <Package className="h-3 w-3" />
-                            )}
-                          </span>
+                          {s.item ? (
+                            <div className="h-9 w-12 shrink-0 overflow-hidden rounded-md">
+                              <ProductVisual item={s.item} className="h-full" showBrandBadge={false} zoomOnHover={false} compact />
+                            </div>
+                          ) : s.categorySlug ? (
+                            <div className="h-9 w-12 shrink-0 overflow-hidden rounded-md">
+                              <CategoryThumb slug={s.categorySlug} name={s.label} className="h-full w-full" zoomOnHover={false} roundedClass="rounded-md" />
+                            </div>
+                          ) : (
+                            <span className="h-9 w-12 rounded-md bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+                              <Film className="h-4 w-4" />
+                            </span>
+                          )}
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{s.label}</p>
                             <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{s.sub}</p>
@@ -500,40 +515,54 @@ export const HomePage: React.FC = () => {
             activeSection === 'all' && !showAllCats ? sectionCats.slice(0, 12) : sectionCats;
           return (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {displayedCats.map((cat) => {
+              <div key={`${activeSection}-${showAllCats}`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 animate-tab-in">
+                {displayedCats.map((cat, idx) => {
                   const catItems = catalogItems.filter((i) => i.categorySlug === cat.slug);
                   const count = catItems.length;
                   const allDemo = count > 0 && catItems.every((i) => i.isDemo);
+                  const hasLive = count > 0 && catItems.some((i) => !i.isDemo);
                   return (
                     <button
                       key={cat.slug}
                       type="button"
+                      style={{ animationDelay: `${Math.min(idx, 11) * 32}ms` }}
                       onClick={() => navigate('compare', { category: cat.slug })}
-                      className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 dark:hover:border-blue-500/50 rounded-xl p-5 mp-card-interactive cursor-pointer flex flex-col justify-between"
+                      className="group animate-card-enter text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 dark:hover:border-blue-500/50 rounded-xl overflow-hidden mp-card-interactive cursor-pointer flex flex-col justify-between"
                     >
                       <div>
-                        <div className="h-10 w-10 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-3.5 group-hover:bg-[#2563EB] group-hover:text-white transition-all duration-200 group-hover:scale-105">
-                          <CategoryIcon name={cat.iconName} className="h-5 w-5" />
+                        <div className="relative p-3 pb-0">
+                          <CategoryThumb
+                            slug={cat.slug}
+                            name={cat.name}
+                            className="aspect-[16/10]"
+                          />
+                          <div className="absolute top-5 left-5 z-20 h-8 w-8 rounded-lg bg-white/92 dark:bg-slate-900/90 backdrop-blur-xs text-[#2563EB] dark:text-blue-400 border border-[#E2E8F0]/80 dark:border-slate-700/80 shadow-xs flex items-center justify-center group-hover:bg-[#2563EB] group-hover:text-white group-hover:border-[#2563EB] transition-colors duration-200">
+                            <CategoryIcon name={cat.iconName} className="h-4 w-4" />
+                          </div>
                         </div>
-                        <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">{cat.name}</h3>
-                        <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{cat.description}</p>
+                        <div className="px-4 pt-3.5 pb-1">
+                          <h3 className="text-base font-semibold text-[#0F172A] dark:text-white leading-snug">{cat.name}</h3>
+                          <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{cat.description}</p>
+                        </div>
                       </div>
-                      <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-4 font-mono tabular-nums inline-flex items-center gap-1">
-                        <span>
+                      <div className="px-4 pt-3 pb-4 flex items-center justify-between gap-2 text-xs">
+                        <span className="text-[#475569] dark:text-slate-300 font-mono tabular-nums">
                           {count > 0
-                            ? `${count} ${count === 1 ? 'listing' : 'listings'}${allDemo ? ' · Demo' : ''}`
-                            : 'Ready · Schema active'}
+                            ? `${count} ${count === 1 ? 'listing' : 'listings'} · ${hasLive ? 'Live' : allDemo ? 'Demo' : 'Mixed'}`
+                            : 'Schema ready'}
                         </span>
-                        <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-                      </p>
+                        <span className="font-semibold text-[#2563EB] dark:text-blue-400 inline-flex items-center gap-0.5 whitespace-nowrap">
+                          <span>Compare</span>
+                          <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
               </div>
 
               {activeSection === 'all' && sectionCats.length > 12 && (
-                <div className="mt-6 flex justify-center">
+                <div className="mt-7 flex justify-center">
                   <button
                     type="button"
                     onClick={() => setShowAllCats((prev) => !prev)}
@@ -547,6 +576,72 @@ export const HomePage: React.FC = () => {
             </>
           );
         })()}
+      </RevealOnScroll>
+
+      {/* Trending Demo Side-by-Side Comparisons */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Popular Side-by-Side Comparisons"
+          subtitle="Open curated demo matrices across devices, electric vehicles, laptops, and insurance structures."
+          actionLabel="Open Compare Engine"
+          onAction={() => navigate('compare', { category: 'smartphones' })}
+        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[
+            {
+              slug: 'smartphones' as CategorySlug,
+              title: 'Flagship Smartphones',
+              subtitle: 'Compare display, camera, battery, and INR price side by side.',
+            },
+            {
+              slug: 'electric-cars' as CategorySlug,
+              title: 'Electric SUVs & Cars',
+              subtitle: 'Compare claimed range, battery kWh, fast charging, and safety.',
+            },
+            {
+              slug: 'laptops' as CategorySlug,
+              title: 'Work & Creator Laptops',
+              subtitle: 'Compare CPU, RAM, graphics, screen refresh rate, and weight.',
+            },
+          ].map((preset) => {
+            const presetItems = catalogItems.filter((i) => i.categorySlug === preset.slug).slice(0, 3);
+            if (presetItems.length < 2) return null;
+            return (
+              <button
+                key={preset.slug}
+                type="button"
+                onClick={() =>
+                  navigate('compare', {
+                    category: preset.slug,
+                    compareIds: presetItems.map((i) => i.id),
+                  })
+                }
+                className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 rounded-xl p-5 flex flex-col justify-between gap-4 mp-card-interactive cursor-pointer"
+              >
+                <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    {presetItems.map((it) => (
+                      <div key={it.id} className="h-16 rounded-md overflow-hidden">
+                        <ProductVisual item={it} className="h-full" showBrandBadge={false} zoomOnHover={true} compact />
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400">
+                      {getCategoryBySlug(preset.slug).shortName} · Demo Comparison
+                    </p>
+                    <h3 className="text-base font-semibold text-[#0F172A] dark:text-white mt-0.5">{preset.title}</h3>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 leading-relaxed">{preset.subtitle}</p>
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                  <span>Compare {presetItems.length} demo items</span>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </RevealOnScroll>
 
       {/* Popular Brands & Telecom Operators */}

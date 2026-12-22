@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Heart, Scale, ExternalLink, Check, Minus, AlertCircle } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
 import { getCategoryBySlug } from '../data/categories';
+import { getCategoryDisclaimer } from '../data/disclaimers';
 import { resolveProductImages } from '../data/productAssets';
 import { formatINR, formatSpecValue } from '../lib/formatters';
 import { sanitizeUrl } from '../lib/validation';
@@ -154,12 +155,22 @@ export const ItemDetailModal: React.FC = () => {
             </div>
           </div>
 
-          {(selectedItem.disclaimer || category.disclaimer) && (
-            <div className="flex items-start gap-2.5 p-3.5 bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-900/60 rounded-lg text-xs text-[#92400E] dark:text-amber-200 leading-relaxed">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <p>{selectedItem.disclaimer || category.disclaimer}</p>
-            </div>
-          )}
+          {(() => {
+            const unified = getCategoryDisclaimer(selectedItem.categorySlug);
+            if (!selectedItem.isDemo && !selectedItem.disclaimer) return null;
+            return (
+              <div
+                className={`flex items-start gap-2.5 p-3.5 rounded-lg text-xs leading-relaxed border ${
+                  unified.kind === 'insurance'
+                    ? 'bg-[#FFFBEB] dark:bg-amber-950/35 border-[#FDE68A] dark:border-amber-900/60 text-[#92400E] dark:text-amber-200'
+                    : 'bg-[#F1F5F9] dark:bg-slate-800/70 border-[#CBD5E1] dark:border-slate-700 text-[#334155] dark:text-slate-300'
+                }`}
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <p>{unified.body}</p>
+              </div>
+            );
+          })()}
 
           {/* Specifications */}
           <div>

@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
 import { CATEGORIES, CATEGORY_SECTIONS, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
+import { canShowValueWinner, getCategoryDisclaimer } from '../data/disclaimers';
 import { formatINR, formatSpecValue } from '../lib/formatters';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -137,8 +138,10 @@ export const ComparePage: React.FC = () => {
     return Math.min(...comparedItems.map((i) => i.priceInr));
   }, [comparedItems]);
 
+  const allowValueWinner = canShowValueWinner(activeCategory);
+
   const bestValueItemId = useMemo(() => {
-    if (comparedItems.length < 2) return null;
+    if (!allowValueWinner || comparedItems.length < 2) return null;
     const minP = Math.max(1, Math.min(...comparedItems.map((i) => i.priceInr)));
     let winner = comparedItems[0];
     let bestScore = -1;
@@ -152,7 +155,7 @@ export const ComparePage: React.FC = () => {
       }
     }
     return winner.id;
-  }, [comparedItems]);
+  }, [comparedItems, allowValueWinner]);
 
   const handleCategorySwitch = (slug: typeof activeCategory, syncSection = false) => {
     setActiveCategory(slug);
@@ -234,11 +237,14 @@ export const ComparePage: React.FC = () => {
             >
               {CATEGORY_SECTIONS.filter((s) => s.id !== 'all').map((sec) => (
                 <optgroup key={sec.id} label={sec.label}>
-                  {getCategoriesBySection(sec.id).map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
+                  {getCategoriesBySection(sec.id).map((c) => {
+                    const cCount = catalogItems.filter((i) => i.categorySlug === c.slug).length;
+                    return (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name} ({cCount})
+                      </option>
+                    );
+                  })}
                 </optgroup>
               ))}
             </select>
@@ -319,26 +325,24 @@ export const ComparePage: React.FC = () => {
         </div>
       )}
 
-      {/* Category Compliance Disclaimer */}
-      {category.disclaimer && (
-        <div className="flex items-start gap-3 p-4 bg-[#FFFBEB] dark:bg-amber-950/35 border border-[#FDE68A] dark:border-amber-900/60 rounded-xl text-xs text-[#92400E] dark:text-amber-200 leading-relaxed">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <p>{category.disclaimer}</p>
-        </div>
-      )}
-
-      {/* Demo Data Notice */}
-      {categoryItems.length > 0 && categoryItems.some((i) => i.isDemo) && (
-        <div className="flex items-start gap-3 px-4 py-3 bg-[#EFF6FF] dark:bg-blue-950/30 border border-[#BFDBFE] dark:border-blue-900/60 rounded-xl text-xs text-[#1E40AF] dark:text-blue-200 leading-relaxed">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <p>
-            <span className="font-semibold">DEMO DATA:</span>{' '}
-            {categoryItems.every((i) => i.isDemo)
-              ? 'Showing illustrative sample listings for demonstration and comparison testing. Always verify real prices, rates, specs, and terms with official providers.'
-              : 'Some listings below carry DEMO DATA labels for demonstration purposes. Always verify real prices, rates, specs, and terms with official providers.'}
-          </p>
-        </div>
-      )}
+      {/* Unified Single Disclaimer Banner (General Demo or Insurance-Specific) */}
+      {categoryItems.length > 0 && categoryItems.some((i) => i.isDemo) && (() => {
+        const disclaimer = getCategoryDisclaimer(activeCategory);
+        const isInsurance = disclaimer.kind === 'insurance';
+        return (
+          <div
+            role="note"
+            className={`flex items-start gap-3 px-4 py-3 rounded-xl text-xs leading-relaxed border ${
+              isInsurance
+                ? 'bg-[#FFFBEB] dark:bg-amber-950/35 border-[#FDE68A] dark:border-amber-900/60 text-[#92400E] dark:text-amber-200'
+                : 'bg-[#F1F5F9] dark:bg-slate-800/70 border-[#CBD5E1] dark:border-slate-700 text-[#334155] dark:text-slate-300'
+            }`}
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <p>{disclaimer.body}</p>
+          </div>
+        );
+      })()}
 
       {/* Side-by-Side Comparison Matrix */}
       {(catalogLoading || categoryItems.length > 0) && (
@@ -435,24 +439,24 @@ export const ComparePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openItemDetail(item)}
-                            className="block w-full text-left cursor-pointer"
+                            className="group block w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
                           >
-                            <ProductVisual item={item} className="h-24" zoomOnHover={false} />
+                            <ProductVisual item={item} className="h-28" zoomOnHover={true} />
                           </button>
                         </div>
                         <div className="flex items-start justify-between gap-2">
-                          <div className="space-y-1">
+                          <div className="space-y-1 min-w-0">
                             <BrandMark name={item.brandOrProvider} size="xs" showLabel />
                             <button
                               type="button"
                               onClick={() => openItemDetail(item)}
-                              className="block text-sm font-bold text-[#0F172A] dark:text-white hover:text-[#2563EB] dark:hover:text-blue-400 text-left cursor-pointer"
+                              className="block text-sm font-bold text-[#0F172A] dark:text-white hover:text-[#2563EB] dark:hover:text-blue-400 text-left cursor-pointer leading-snug"
                             >
                               {item.title}
                             </button>
                             {isBestVal && (
                               <span className="block text-[11px] font-medium text-[#2563EB] dark:text-blue-400">
-                                Best Value (price/pros ratio)
+                                Better value indicator (price/pros ratio)
                               </span>
                             )}
                           </div>
@@ -466,12 +470,17 @@ export const ComparePage: React.FC = () => {
                           </button>
                         </div>
                         <div className="mt-2.5">
-                          <span className={`font-mono text-base font-bold tabular-nums ${isLowest ? 'text-[#16A34A] dark:text-emerald-400' : 'text-[#0F172A] dark:text-white'}`}>
+                          <span className={`font-mono text-base font-bold tabular-nums ${isLowest && allowValueWinner ? 'text-[#16A34A] dark:text-emerald-400' : 'text-[#0F172A] dark:text-white'}`}>
                             {formatINR(item.priceInr, item.priceUnit)}
                           </span>
-                          {isLowest && (
+                          {isLowest && allowValueWinner && (
                             <span className="block text-[11px] font-medium text-[#16A34A] dark:text-emerald-400 mt-0.5">
-                              Lowest price in set
+                              Lowest listed price in set
+                            </span>
+                          )}
+                          {isLowest && !allowValueWinner && (
+                            <span className="block text-[11px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
+                              Lowest illustrative figure
                             </span>
                           )}
                         </div>
@@ -489,7 +498,7 @@ export const ComparePage: React.FC = () => {
                   return (
                     <tr
                       key={field.key}
-                      className={rowDiff ? 'bg-[#EFF6FF]/55 dark:bg-blue-950/25' : ''}
+                      className={`mp-compare-row ${rowDiff ? 'bg-[#EFF6FF]/55 dark:bg-blue-950/25' : ''}`}
                     >
                       <td
                         className={`sticky left-0 z-10 p-4 text-xs font-semibold border-r border-[#E2E8F0]/70 dark:border-slate-800 ${
@@ -886,23 +895,31 @@ export const ComparePage: React.FC = () => {
         <section className="pt-8 border-t border-[#E2E8F0] dark:border-slate-800">
           <h2 className="text-lg font-bold text-[#0F172A] dark:text-white mb-4">Recently Viewed</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {recentlyViewed.slice(0, 4).map((rv) => (
-              <button
-                key={rv.itemId}
-                type="button"
-                onClick={() => {
-                  const found = catalogItems.find((i) => i.id === rv.itemId);
-                  if (found) openItemDetail(found);
-                }}
-                className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 rounded-lg p-3.5 cursor-pointer flex items-center gap-3"
-              >
-                <BrandMark name={rv.brandOrProvider} size="sm" />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0F172A] dark:text-white truncate">{rv.title}</p>
-                  <p className="text-xs font-mono tabular-nums text-[#2563EB] dark:text-blue-400 mt-0.5">{formatINR(rv.priceInr)}</p>
-                </div>
-              </button>
-            ))}
+            {recentlyViewed.slice(0, 4).map((rv) => {
+              const found = catalogItems.find((i) => i.id === rv.itemId);
+              return (
+                <button
+                  key={rv.itemId}
+                  type="button"
+                  onClick={() => {
+                    if (found) openItemDetail(found);
+                  }}
+                  className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 rounded-lg p-3 cursor-pointer flex items-center gap-3 mp-card-interactive"
+                >
+                  {found ? (
+                    <div className="h-11 w-14 shrink-0 overflow-hidden rounded-md">
+                      <ProductVisual item={found} className="h-full" showBrandBadge={false} zoomOnHover={true} compact />
+                    </div>
+                  ) : (
+                    <BrandMark name={rv.brandOrProvider} size="sm" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#0F172A] dark:text-white truncate">{rv.title}</p>
+                    <p className="text-xs font-mono tabular-nums text-[#2563EB] dark:text-blue-400 mt-0.5">{formatINR(rv.priceInr)}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
