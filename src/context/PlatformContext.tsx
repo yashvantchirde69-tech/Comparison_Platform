@@ -16,8 +16,8 @@ import {
   recordRecentlyViewedDoc,
 } from '../services/firestoreService';
 import { CATEGORIES } from '../data/categories';
-import { DEFAULT_SITE_SETTINGS, DEMO_CATALOG_ITEMS, DEMO_OTT_TITLES, DEMO_PROVIDERS } from '../data/demoCatalog';
-import { EXTENDED_DEMO_CATALOG_ITEMS } from '../data/extendedDemoCatalog';
+import { DEFAULT_SITE_SETTINGS, DEMO_OTT_TITLES, DEMO_PROVIDERS } from '../data/demoCatalog';
+import { ALL_DEMO_CATALOG_ITEMS } from '../data/demoSupplements';
 import { applyRouteSeo } from '../lib/seo';
 import type {
   AppNotification,
@@ -126,10 +126,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [brandFilterHint, setBrandFilterHint] = useState<string>('all');
   const [globalQuery, setGlobalQuery] = useState('');
 
-  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([
-    ...DEMO_CATALOG_ITEMS,
-    ...EXTENDED_DEMO_CATALOG_ITEMS,
-  ]);
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>(ALL_DEMO_CATALOG_ITEMS);
   const [ottTitles, setOttTitles] = useState<OttTitle[]>(DEMO_OTT_TITLES);
   const [providers, setProviders] = useState<ProviderRecord[]>(DEMO_PROVIDERS);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
