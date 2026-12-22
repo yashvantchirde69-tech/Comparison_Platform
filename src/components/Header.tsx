@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, X, Moon, Sun } from 'lucide-react';
+import { Menu, X, Moon, Sun, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
 import { useTheme } from '../context/ThemeContext';
@@ -10,9 +10,10 @@ import type { AppPage } from '../types';
 const NAV_ITEMS: { id: AppPage; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'compare', label: 'Compare' },
+  { id: 'ai-tools', label: 'AI Tools' },
+  { id: 'guides', label: 'Guides' },
+  { id: 'deals', label: 'Deals' },
   { id: 'entertainment', label: 'Entertainment' },
-  { id: 'search', label: 'Search' },
-  { id: 'about', label: 'About' },
 ];
 
 export const Header: React.FC = () => {
@@ -39,8 +40,8 @@ export const Header: React.FC = () => {
           <MyPlatformLogo size="sm" />
         </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-7">
+        {/* Zone 2: 6 concise single-line nav links */}
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-3.5 lg:gap-7">
           {NAV_ITEMS.map((item) => {
             const active = page === item.id;
             return (
@@ -67,8 +68,22 @@ export const Header: React.FC = () => {
           })}
         </nav>
 
-        {/* Zone 3: Notifications + Theme switch + 1 primary action */}
+        {/* Zone 3: Search icon + Notifications + Theme switch + 1 primary action */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleNav('search')}
+            aria-label="Global search"
+            title="Search"
+            className={`hidden md:flex h-8 w-8 sm:h-10 sm:w-10 rounded-lg border items-center justify-center transition-colors cursor-pointer shrink-0 ${
+              page === 'search'
+                ? 'border-[#2563EB] bg-[#EFF6FF] dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400'
+                : 'border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800'
+            }`}
+          >
+            <Search className="h-4 w-4" />
+          </button>
+
           <NotificationCenter />
 
           <button
@@ -129,6 +144,42 @@ export const Header: React.FC = () => {
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            aria-current={page === 'search' ? 'page' : undefined}
+            onClick={() => handleNav('search')}
+            className={`block w-full text-left px-3.5 py-3 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+              page === 'search'
+                ? 'bg-[#DBEAFE] dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300'
+                : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800'
+            }`}
+          >
+            Global Search
+          </button>
+          <button
+            type="button"
+            aria-current={page === 'brands' ? 'page' : undefined}
+            onClick={() => handleNav('brands')}
+            className={`block w-full text-left px-3.5 py-3 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+              page === 'brands'
+                ? 'bg-[#DBEAFE] dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300'
+                : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800'
+            }`}
+          >
+            Brand Directory
+          </button>
+          <button
+            type="button"
+            aria-current={page === 'about' ? 'page' : undefined}
+            onClick={() => handleNav('about')}
+            className={`block w-full text-left px-3.5 py-3 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+              page === 'about'
+                ? 'bg-[#DBEAFE] dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300'
+                : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-slate-800'
+            }`}
+          >
+            About Us
+          </button>
           <button
             type="button"
             aria-current={page === 'contact' ? 'page' : undefined}

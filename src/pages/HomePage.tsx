@@ -11,11 +11,15 @@ import {
   Shield,
   Film,
   Tv,
+  BookOpen,
+  Tag,
+  Bell,
   X,
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
 import { CATEGORY_SECTIONS, CATEGORIES, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
 import { HERO_IMAGE } from '../data/demoCatalog';
+import { EDITORIAL_ARTICLES } from '../data/editorialContent';
 import { getHeroAvifSrcSet, getResponsiveSrcSet, HERO_IMAGE_SIZES } from '../lib/imageVariants';
 import { formatINR } from '../lib/formatters';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -23,6 +27,8 @@ import { CategoryThumb } from '../components/CategoryThumb';
 import { PosterCard } from '../components/PosterCard';
 import { ProductVisual } from '../components/ProductVisual';
 import { BrandMark, POPULAR_BRANDS } from '../components/BrandMark';
+import { AiToolLogo } from '../components/AiToolLogo';
+import { AI_TOOLS_BASELINE } from '../data/aiToolsCatalog';
 import { AnimatedCounter, RevealOnScroll, SkeletonCard } from '../components/MotionPrimitives';
 import { PRODUCT_IMAGES } from '../data/productAssets';
 import type { CatalogItem, CategorySection, CategorySlug } from '../types';
@@ -54,6 +60,8 @@ export const HomePage: React.FC = () => {
     catalogLoading,
     catalogSource,
     watchlist,
+    recentlyViewed,
+    priceAlerts,
     navigate,
     toggleCompare,
     toggleWatchlist,
@@ -649,7 +657,7 @@ export const HomePage: React.FC = () => {
           actionLabel="Open Compare Engine"
           onAction={() => navigate('compare', { category: 'smartphones' })}
         />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[
             {
               slug: 'smartphones' as CategorySlug,
@@ -665,6 +673,21 @@ export const HomePage: React.FC = () => {
               slug: 'laptops' as CategorySlug,
               title: 'Work & Creator Laptops',
               subtitle: 'Compare CPU, RAM, graphics, screen refresh rate, and weight.',
+            },
+            {
+              slug: 'health-insurance' as CategorySlug,
+              title: 'Health Insurance Plans',
+              subtitle: 'Compare sum insured, waiting periods, room-rent limits, and premiums.',
+            },
+            {
+              slug: 'credit-cards' as CategorySlug,
+              title: 'Credit Cards',
+              subtitle: 'Compare annual fees, waiver thresholds, rewards, and forex markup.',
+            },
+            {
+              slug: 'broadband' as CategorySlug,
+              title: 'Fiber Broadband Plans',
+              subtitle: 'Compare speed tiers, FUP limits, installation fees, and billing cycles.',
             },
           ].map((preset) => {
             const presetItems = catalogItems.filter((i) => i.categorySlug === preset.slug).slice(0, 3);
@@ -707,14 +730,53 @@ export const HomePage: React.FC = () => {
         </div>
       </RevealOnScroll>
 
+      {/* Recently Viewed Products (shown once user browses items) */}
+      {recentlyViewed.length > 0 && (
+        <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <SectionHeader
+            title="Recently Viewed Products"
+            subtitle="Pick up right where you left off in this browser or synced account."
+            actionLabel="Open Compare Engine"
+            onAction={() => navigate('compare', { category: recentlyViewed[0].categorySlug })}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {recentlyViewed.slice(0, 4).map((rv) => {
+              const found = catalogItems.find((i) => i.id === rv.itemId);
+              if (!found) return null;
+              return (
+                <button
+                  key={rv.itemId}
+                  type="button"
+                  onClick={() => openItemDetail(found)}
+                  className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 rounded-xl p-3.5 flex items-center gap-3.5 mp-card-interactive cursor-pointer"
+                >
+                  <div className="h-14 w-16 rounded-md overflow-hidden shrink-0">
+                    <ProductVisual item={found} className="h-full" showBrandBadge={false} compact />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
+                      {found.brandOrProvider} · {getCategoryBySlug(found.categorySlug).shortName}
+                    </p>
+                    <p className="text-sm font-semibold text-[#0F172A] dark:text-white truncate">{found.title}</p>
+                    <p className="text-xs font-mono font-bold text-[#2563EB] dark:text-blue-400 tabular-nums mt-0.5">
+                      {formatINR(found.priceInr, found.priceUnit)}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </RevealOnScroll>
+      )}
+
       {/* Popular Brands & Telecom Operators */}
       <RevealOnScroll className="mp-cv-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-7">
-          <h2 className="text-2xl font-bold text-[#0F172A] dark:text-white">Popular Brands & Operators</h2>
-          <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1">
-            Jump directly into smartphones, telecom operators, OTT providers, laptops, and banks.
-          </p>
-        </div>
+        <SectionHeader
+          title="Popular Brands & Operators"
+          subtitle="Jump directly into smartphones, telecom operators, OTT providers, laptops, and banks."
+          actionLabel="View Brand Directory"
+          onAction={() => navigate('brands')}
+        />
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           {POPULAR_BRANDS.map((b) => (
             <button
@@ -852,6 +914,50 @@ export const HomePage: React.FC = () => {
         </div>
       </RevealOnScroll>
 
+      {/* AI Tools Comparison Showcase */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                New Comparison Module
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+                AI Tools Comparison Hub
+              </h2>
+              <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
+                Compare ChatGPT, Gemini, Claude, Microsoft Copilot, Perplexity AI, and DeepSeek side by side — separated consumer vs API pricing, 16 capabilities, and rule-based workflow matching.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('ai-tools')}
+              className="group inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg mp-btn-press shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Compare AI Tools</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {AI_TOOLS_BASELINE.map((tool) => (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => navigate('ai-tools')}
+                className="flex flex-col items-center text-center gap-2.5 p-4 rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-[#BFDBFE] dark:hover:border-blue-800 transition-all cursor-pointer"
+              >
+                <AiToolLogo logoRef={tool.logoRef} name={tool.name} size="md" />
+                <div>
+                  <p className="text-sm font-bold text-[#0F172A] dark:text-white leading-tight">{tool.name}</p>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5">{tool.company}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </RevealOnScroll>
+
       {/* OTT Entertainment Showcase */}
       <section className="mp-cv-section bg-white dark:bg-slate-900 border-y border-[#E2E8F0] dark:border-slate-800 py-16 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
@@ -918,6 +1024,90 @@ export const HomePage: React.FC = () => {
               onOpen={() => openItemDetail(item)}
             />
           ))}
+        </div>
+      </RevealOnScroll>
+
+      {/* Buying Guides, Explainers & Editorial Templates */}
+      <RevealOnScroll className="mp-cv-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Buying Guides, News & Reviews"
+          subtitle="Evergreen editorial frameworks to evaluate specs critically — zero fabricated reviews or fake ratings."
+          actionLabel="Explore Guides Hub"
+          onAction={() => navigate('guides')}
+        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {EDITORIAL_ARTICLES.slice(0, 3).map((guide) => {
+            const cat = getCategoryBySlug(guide.categorySlug);
+            return (
+              <button
+                key={guide.id}
+                type="button"
+                onClick={() => navigate('guides')}
+                className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 rounded-xl overflow-hidden flex flex-col justify-between mp-card-interactive cursor-pointer"
+              >
+                <div>
+                  <div className="h-36 overflow-hidden">
+                    <CategoryThumb
+                      slug={guide.categorySlug}
+                      name={cat.name}
+                      className="h-full w-full"
+                      roundedClass="rounded-none"
+                      zoomOnHover
+                    />
+                  </div>
+                  <div className="p-5 space-y-1.5">
+                    <p className="text-xs text-[#64748B] dark:text-slate-400">
+                      {guide.kind === 'explainer' ? 'Explainer' : 'Buying Guide'} · {cat.shortName} · Template
+                    </p>
+                    <h3 className="text-base font-semibold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-blue-400 leading-snug">
+                      {guide.title}
+                    </h3>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-2 leading-relaxed">
+                      {guide.summary}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-5 py-3 border-t border-[#E2E8F0] dark:border-slate-800 flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>Read checklist</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </RevealOnScroll>
+
+      {/* Honest Deals & Price Intelligence Strip */}
+      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+              <Tag className="h-3.5 w-3.5" />
+              <span>Deals &amp; Price Intelligence</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white">
+              Transparent Target-Price Watchlist
+            </h2>
+            <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
+              Live merchant discount feeds and historical price graphs show honest “Unavailable” states until authorized APIs are connected. Set local target-price alerts on any catalog item right inside this browser.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {priceAlerts.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-slate-200 font-mono tabular-nums">
+                <Bell className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />
+                {priceAlerts.length} active {priceAlerts.length === 1 ? 'alert' : 'alerts'}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('deals')}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#172554] dark:bg-blue-600 hover:bg-[#1E3A8A] dark:hover:bg-blue-500 text-white text-sm font-semibold rounded-lg mp-btn-press cursor-pointer"
+            >
+              <span>Open Deals &amp; Price Watch</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </RevealOnScroll>
 

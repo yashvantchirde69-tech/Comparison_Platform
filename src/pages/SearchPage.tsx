@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
 import { CATEGORIES, CATEGORY_SECTIONS, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
+import { EDITORIAL_ARTICLES } from '../data/editorialContent';
 import { formatINR } from '../lib/formatters';
 import { PosterCard } from '../components/PosterCard';
 import { BrandMark } from '../components/BrandMark';
@@ -115,6 +116,15 @@ export const SearchPage: React.FC = () => {
     });
   }, [ottTitles, tokens, scope]);
 
+  const matchedGuides = useMemo(() => {
+    if (scope === 'ott' || tokens.length === 0) return [];
+    return EDITORIAL_ARTICLES.filter((a) => {
+      const cat = getCategoryBySlug(a.categorySlug);
+      const hay = `${a.title} ${a.summary} ${cat.name} ${a.keyTakeaways.join(' ')}`.toLowerCase();
+      return matchesAllTokens(hay, tokens);
+    });
+  }, [tokens, scope]);
+
   const liveSuggestions = useMemo(() => {
     if (tokens.length === 0) return [];
     const out: {
@@ -186,7 +196,10 @@ export const SearchPage: React.FC = () => {
   };
 
   const hasAnyResults =
-    matchedProducts.length > 0 || matchedOtt.length > 0 || (scope !== 'ott' && matchedCategories.length > 0);
+    matchedProducts.length > 0 ||
+    matchedOtt.length > 0 ||
+    matchedGuides.length > 0 ||
+    (scope !== 'ott' && matchedCategories.length > 0);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
@@ -395,6 +408,24 @@ export const SearchPage: React.FC = () => {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Matching Buying Guides */}
+      {q && matchedGuides.length > 0 && scope !== 'ott' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-[#64748B] dark:text-slate-400">Matching guides:</span>
+          {matchedGuides.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => navigate('guides')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:border-[#2563EB]/50 text-[#0F172A] dark:text-slate-200 text-xs font-medium cursor-pointer"
+            >
+              <span className="truncate max-w-[260px]">{g.title}</span>
+              <ArrowUpRight className="h-3 w-3 shrink-0 text-[#2563EB] dark:text-blue-400" />
+            </button>
+          ))}
         </div>
       )}
 

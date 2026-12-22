@@ -14,6 +14,7 @@ import {
   Activity,
   Search,
   Tv,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
@@ -28,7 +29,7 @@ import { MyPlatformLogo } from '../components/MyPlatformLogo';
 import { AnimatedCounter, Breadcrumbs } from '../components/MotionPrimitives';
 import { BrandedLoader } from '../components/BrandedLoader';
 
-type Tab = 'comparisons' | 'favourites' | 'watchlist' | 'history' | 'viewed' | 'activity' | 'profile';
+type Tab = 'comparisons' | 'favourites' | 'price-alerts' | 'watchlist' | 'history' | 'viewed' | 'activity' | 'profile';
 
 export const AccountPage: React.FC = () => {
   const { user, profile, authReady, isAdmin, logout, updateUserProfile } = useAuth();
@@ -42,6 +43,8 @@ export const AccountPage: React.FC = () => {
     recentSearches,
     clearSearchHistory,
     notifications,
+    priceAlerts,
+    removePriceAlert,
     catalogItems,
     ottTitles,
     deleteComparison,
@@ -80,6 +83,28 @@ export const AccountPage: React.FC = () => {
     },
     []
   );
+
+  // Activity-based recommendations derived strictly from the user's own workspace categories
+  const recommendedItems = React.useMemo(() => {
+    const activeCats = new Set<string>();
+    const excludeIds = new Set<string>();
+    for (const f of favourites) {
+      activeCats.add(f.categorySlug);
+      excludeIds.add(f.itemId);
+    }
+    for (const r of recentlyViewed) {
+      activeCats.add(r.categorySlug);
+      excludeIds.add(r.itemId);
+    }
+    for (const c of savedComparisons) {
+      activeCats.add(c.categorySlug);
+      c.itemIds.forEach((id) => excludeIds.add(id));
+    }
+    if (activeCats.size === 0) return [];
+    return catalogItems
+      .filter((i) => activeCats.has(i.categorySlug) && !excludeIds.has(i.id))
+      .slice(0, 4);
+  }, [catalogItems, favourites, recentlyViewed, savedComparisons]);
 
   // Must stay above any conditional return to satisfy React Rules of Hooks
   const activityFeed = React.useMemo(() => {
@@ -221,6 +246,7 @@ export const AccountPage: React.FC = () => {
   const navItems: { id: Tab; label: string; count?: number; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'comparisons', label: 'Saved Comparisons', count: savedComparisons.length, icon: Scale },
     { id: 'favourites', label: 'Favourites', count: favourites.length, icon: Heart },
+    { id: 'price-alerts', label: 'Price Alerts', count: priceAlerts.length, icon: Bell },
     { id: 'watchlist', label: 'Watchlist', count: watchlist.length, icon: Bookmark },
     { id: 'history', label: 'Continue Watching', count: watchHistory.length, icon: Clock },
     { id: 'viewed', label: 'Recently Viewed', count: recentlyViewed.length + recentOttViewed.length, icon: Eye },
@@ -778,6 +804,79 @@ export const AccountPage: React.FC = () => {
             </div>
           )}
 
+          {tab === 'price-alerts' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
+                    Target-Price Watchlist ({priceAlerts.length})
+                  </h2>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Stored locally in this browser. Live automated merchant price-drop emails require an authorized price feed.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('deals')}
+                  className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  Open Deals &amp; Price Watch
+                </button>
+              </div>
+              {priceAlerts.length === 0 ? (
+                <EmptyBox
+                  text="No target-price alerts saved yet. Open any product detail card to start watching a target INR price."
+                  cta="Explore Deals & Price Watch"
+                  onClick={() => navigate('deals')}
+                />
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {priceAlerts.map((alert) => {
+                    const liveItem = catalogItems.find((i) => i.id === alert.itemId);
+                    const currentPrice = liveItem ? liveItem.priceInr : alert.currentPriceInr;
+                    const met = currentPrice <= alert.targetPriceInr;
+                    return (
+                      <div
+                        key={alert.itemId}
+                        className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                            {getCategoryBySlug(alert.categorySlug).shortName} · {alert.brandOrProvider}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (liveItem) openItemDetail(liveItem);
+                              else navigate('compare', { category: alert.categorySlug });
+                            }}
+                            className="text-sm font-bold text-[#0F172A] dark:text-white hover:text-[#2563EB] truncate block cursor-pointer"
+                          >
+                            {alert.itemTitle}
+                          </button>
+                          <p className="text-xs font-mono tabular-nums mt-1 text-[#475569] dark:text-slate-300">
+                            Listed {formatINR(currentPrice, alert.priceUnit)} · Target{' '}
+                            <span className={met ? 'text-[#16A34A] dark:text-emerald-400 font-bold' : 'text-[#2563EB] dark:text-blue-400 font-bold'}>
+                              {formatINR(alert.targetPriceInr, alert.priceUnit)}
+                            </span>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removePriceAlert(alert.itemId)}
+                          aria-label={`Remove alert for ${alert.itemTitle}`}
+                          className="p-2 text-[#64748B] hover:text-[#DC2626] dark:hover:text-red-400 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {tab === 'profile' && (
             <form
               onSubmit={handleSaveProfile}
@@ -841,6 +940,43 @@ export const AccountPage: React.FC = () => {
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </form>
+          )}
+
+          {/* Recommendations strictly derived from the user's own workspace activity */}
+          {recommendedItems.length > 0 && (
+            <div className="pt-6 mt-6 border-t border-[#E2E8F0] dark:border-slate-800 space-y-3">
+              <div>
+                <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
+                  More in Categories You Browsed
+                </h2>
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
+                  Suggested solely from your saved comparisons, favourites, and recently viewed categories.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {recommendedItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => openItemDetail(item)}
+                    className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 rounded-xl p-3 flex flex-col gap-2 cursor-pointer"
+                  >
+                    <div className="h-24 rounded-md overflow-hidden">
+                      <ProductVisual item={item} className="h-full" showBrandBadge={false} compact />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
+                        {getCategoryBySlug(item.categorySlug).shortName} · {item.brandOrProvider}
+                      </p>
+                      <p className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{item.title}</p>
+                      <p className="text-xs font-mono font-bold text-[#2563EB] dark:text-blue-400 tabular-nums mt-0.5">
+                        {formatINR(item.priceInr, item.priceUnit)}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </section>
       </div>

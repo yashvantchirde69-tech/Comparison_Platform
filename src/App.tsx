@@ -13,6 +13,18 @@ import { HomePage } from './pages/HomePage';
 const ComparePage = lazy(() =>
   import('./pages/ComparePage').then((m) => ({ default: m.ComparePage }))
 );
+const AiToolsPage = lazy(() =>
+  import('./pages/AiToolsPage').then((m) => ({ default: m.AiToolsPage }))
+);
+const GuidesPage = lazy(() =>
+  import('./pages/GuidesPage').then((m) => ({ default: m.GuidesPage }))
+);
+const DealsPage = lazy(() =>
+  import('./pages/DealsPage').then((m) => ({ default: m.DealsPage }))
+);
+const BrandsPage = lazy(() =>
+  import('./pages/BrandsPage').then((m) => ({ default: m.BrandsPage }))
+);
 const EntertainmentPage = lazy(() =>
   import('./pages/EntertainmentPage').then((m) => ({ default: m.EntertainmentPage }))
 );
@@ -71,6 +83,10 @@ const AppShell: React.FC = () => {
           <Suspense fallback={<BrandedLoader mode="page" />}>
             {page === 'home' && <HomePage />}
             {page === 'compare' && <ComparePage />}
+            {page === 'ai-tools' && <AiToolsPage />}
+            {page === 'guides' && <GuidesPage />}
+            {page === 'deals' && <DealsPage />}
+            {page === 'brands' && <BrandsPage />}
             {page === 'entertainment' && <EntertainmentPage />}
             {page === 'search' && <SearchPage />}
             {page === 'about' && <AboutPage />}

@@ -1,17 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { X, Heart, Scale, ExternalLink, Check, Minus, AlertCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { X, Heart, Scale, ExternalLink, Check, Minus, AlertCircle, BookOpen } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
 import { getCategoryBySlug } from '../data/categories';
 import { getCategoryDisclaimer } from '../data/disclaimers';
+import { EDITORIAL_ARTICLES } from '../data/editorialContent';
 import { resolveProductImages } from '../data/productAssets';
 import { formatINR, formatSpecValue } from '../lib/formatters';
 import { sanitizeUrl } from '../lib/validation';
 import { ProductVisual } from './ProductVisual';
 import { BrandMark } from './BrandMark';
+import { PriceIntelligencePanel } from './PriceIntelligencePanel';
 
 export const ItemDetailModal: React.FC = () => {
-  const { selectedItem, openItemDetail, compareIds, toggleCompare, favourites, toggleFavourite, navigate } =
-    usePlatform();
+  const {
+    selectedItem,
+    catalogItems,
+    openItemDetail,
+    compareIds,
+    toggleCompare,
+    favourites,
+    toggleFavourite,
+    navigate,
+  } = usePlatform();
   const [activeImage, setActiveImage] = useState<string>('');
 
   useEffect(() => {
@@ -29,6 +39,23 @@ export const ItemDetailModal: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedItem, openItemDetail]);
+
+  const similarItems = useMemo(() => {
+    if (!selectedItem) return [];
+    return catalogItems
+      .filter((i) => i.categorySlug === selectedItem.categorySlug && i.id !== selectedItem.id)
+      .sort(
+        (a, b) =>
+          Math.abs(a.priceInr - selectedItem.priceInr) -
+          Math.abs(b.priceInr - selectedItem.priceInr)
+      )
+      .slice(0, 3);
+  }, [selectedItem, catalogItems]);
+
+  const matchingGuide = useMemo(() => {
+    if (!selectedItem) return null;
+    return EDITORIAL_ARTICLES.find((a) => a.categorySlug === selectedItem.categorySlug) ?? null;
+  }, [selectedItem]);
 
   if (!selectedItem) return null;
 
@@ -214,6 +241,81 @@ export const ItemDetailModal: React.FC = () => {
                     </li>
                   ))}
                 </ul>
+              </div>
+            </div>
+          )}
+
+          {/* Price Intelligence & Target-Price Watchlist */}
+          <PriceIntelligencePanel key={selectedItem.id} item={selectedItem} />
+
+          {/* Similar Products & Alternatives */}
+          {similarItems.length > 0 && (
+            <div className="space-y-3 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                    Similar {category.shortName} &amp; Alternatives
+                  </h3>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                    Sorted by closest reference INR price in the same category.
+                  </p>
+                </div>
+                {matchingGuide && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openItemDetail(null);
+                      navigate('guides');
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>Buying Guide</span>
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {similarItems.map((alt) => (
+                  <div
+                    key={alt.id}
+                    className="bg-[#F8FAFC] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700 rounded-lg p-3 flex flex-col justify-between gap-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openItemDetail(alt)}
+                      className="text-left space-y-2 cursor-pointer group"
+                    >
+                      <div className="h-20 rounded-md overflow-hidden">
+                        <ProductVisual item={alt} className="h-full" showBrandBadge={false} compact />
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
+                          {alt.brandOrProvider}
+                        </p>
+                        <p className="text-xs font-semibold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-blue-400 truncate">
+                          {alt.title}
+                        </p>
+                        <p className="text-xs font-mono font-bold text-[#0F172A] dark:text-slate-100 tabular-nums mt-0.5">
+                          {formatINR(alt.priceInr, alt.priceUnit)}
+                        </p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openItemDetail(null);
+                        navigate('compare', {
+                          category: selectedItem.categorySlug,
+                          compareIds: [selectedItem.id, alt.id],
+                        });
+                      }}
+                      className="inline-flex items-center justify-center gap-1 w-full py-1.5 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-900 border border-[#CBD5E1] dark:border-slate-600 text-[#1D4ED8] dark:text-blue-300 hover:border-[#2563EB] cursor-pointer"
+                    >
+                      <Scale className="h-3 w-3" />
+                      <span>Compare side by side</span>
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           )}

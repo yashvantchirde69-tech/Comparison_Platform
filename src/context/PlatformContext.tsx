@@ -27,7 +27,9 @@ import type {
   FavouriteItem,
   NotificationKind,
   OttTitle,
+  PriceAlertEntry,
   ProviderRecord,
+  RecentComparisonEntry,
   RecentOttEntry,
   RecentlyViewedEntry,
   SavedComparison,
@@ -89,6 +91,11 @@ interface PlatformContextValue {
   watchHistory: WatchHistoryEntry[];
   recentlyViewed: RecentlyViewedEntry[];
   recentOttViewed: RecentOttEntry[];
+  recentComparisons: RecentComparisonEntry[];
+  recordRecentComparison: (categorySlug: CategorySlug, items: CatalogItem[]) => void;
+  priceAlerts: PriceAlertEntry[];
+  addPriceAlert: (item: CatalogItem, targetPriceInr: number) => void;
+  removePriceAlert: (itemId: string) => void;
   recentSearches: string[];
   recordSearchQuery: (query: string) => void;
   clearSearchHistory: () => void;
@@ -150,6 +157,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedEntry[]>([]);
   const [recentOttViewed, setRecentOttViewed] = useState<RecentOttEntry[]>([]);
+  const [recentComparisons, setRecentComparisons] = useState<RecentComparisonEntry[]>([]);
+  const [priceAlerts, setPriceAlerts] = useState<PriceAlertEntry[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
 
@@ -162,6 +171,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const notifKey = `myplatform:notif:${storageScope}`;
   const searchesKey = `myplatform:searches:${storageScope}`;
   const recentOttKey = `myplatform:recent-ott:${storageScope}`;
+  const recentViewedLocalKey = `myplatform:recent-items:${storageScope}`;
+  const recentCompKey = `myplatform:recent-comp:${storageScope}`;
+  const priceAlertsKey = `myplatform:price-alerts:${storageScope}`;
 
   const pushNotification = useCallback(
     (
@@ -232,14 +244,77 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     writeJsonStorage<string[]>(searchesKey, []);
   }, [searchesKey]);
 
-  const unreadNotificationsCount = useMemo(
-    () => notifications.reduce((acc, n) => (n.read ? acc : acc + 1), 0),
-    [notifications]
+  const recordRecentComparison = useCallback(
+    (categorySlug: CategorySlug, items: CatalogItem[]) => {
+      if (items.length < 2) return;
+      const sortedIds = [...items.map((i) => i.id)].sort();
+      const id = `${categorySlug}:${sortedIds.join('|')}`;
+      const entry: RecentComparisonEntry = {
+        id,
+        categorySlug,
+        itemIds: items.map((i) => i.id),
+        itemTitles: items.map((i) => i.title),
+        viewedAt: new Date().toISOString(),
+      };
+      setRecentComparisons((prev) => {
+        const next = [entry, ...prev.filter((c) => c.id !== id)].slice(0, 8);
+        writeJsonStorage(recentCompKey, next);
+        return next;
+      });
+    },
+    [recentCompKey]
   );
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
   }, []);
+
+  const addPriceAlert = useCallback(
+    (item: CatalogItem, targetPriceInr: number) => {
+      const entry: PriceAlertEntry = {
+        id: item.id,
+        itemId: item.id,
+        itemTitle: item.title,
+        brandOrProvider: item.brandOrProvider,
+        categorySlug: item.categorySlug,
+        currentPriceInr: item.priceInr,
+        targetPriceInr: Math.max(1, Math.round(targetPriceInr)),
+        priceUnit: item.priceUnit,
+        isDemo: Boolean(item.isDemo),
+        createdAt: new Date().toISOString(),
+      };
+      setPriceAlerts((prev) => {
+        const next = [entry, ...prev.filter((a) => a.itemId !== item.id)].slice(0, 30);
+        writeJsonStorage(priceAlertsKey, next);
+        return next;
+      });
+      showToast(`Watching ${item.title} locally.`);
+      pushNotification(
+        'Target-price alert saved',
+        `Local alert set for ${item.title} at ₹${entry.targetPriceInr.toLocaleString('en-IN')}.`,
+        'price-alert',
+        { page: 'deals', category: item.categorySlug }
+      );
+    },
+    [priceAlertsKey, showToast, pushNotification]
+  );
+
+  const removePriceAlert = useCallback(
+    (itemId: string) => {
+      setPriceAlerts((prev) => {
+        const next = prev.filter((a) => a.itemId !== itemId);
+        writeJsonStorage(priceAlertsKey, next);
+        return next;
+      });
+      showToast('Price alert removed.');
+    },
+    [priceAlertsKey, showToast]
+  );
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.reduce((acc, n) => (n.read ? acc : acc + 1), 0),
+    [notifications]
+  );
 
   useEffect(() => {
     if (!toast) return;
@@ -282,7 +357,22 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Hydrate initial route from URL query params / pathname and handle Back/Forward
   useEffect(() => {
-    const VALID_PAGES = new Set<AppPage>(['home', 'compare', 'entertainment', 'search', 'about', 'contact', 'privacy', 'terms', 'account', 'admin']);
+    const VALID_PAGES = new Set<AppPage>([
+      'home',
+      'compare',
+      'ai-tools',
+      'guides',
+      'deals',
+      'brands',
+      'entertainment',
+      'search',
+      'about',
+      'contact',
+      'privacy',
+      'terms',
+      'account',
+      'admin',
+    ]);
     const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.slug));
 
     const applyUrl = () => {
@@ -345,13 +435,15 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     let cancelled = false;
     setRecentSearches(readJsonStorage<string[]>(searchesKey, []));
     setRecentOttViewed(readJsonStorage<RecentOttEntry[]>(recentOttKey, []));
+    setRecentComparisons(readJsonStorage<RecentComparisonEntry[]>(recentCompKey, []));
+    setPriceAlerts(readJsonStorage<PriceAlertEntry[]>(priceAlertsKey, []));
 
     if (!user) {
       setSavedComparisons([]);
       setFavourites([]);
       setWatchlist([]);
       setWatchHistory([]);
-      setRecentlyViewed([]);
+      setRecentlyViewed(readJsonStorage<RecentlyViewedEntry[]>(recentViewedLocalKey, []));
       setPlayingVideo(null);
       recentViewWriteCacheRef.current.clear();
       setNotifications(readJsonStorage<AppNotification[]>(notifKey, []));
@@ -413,7 +505,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => {
       cancelled = true;
     };
-  }, [authReady, user, notifKey, searchesKey, recentOttKey]);
+  }, [authReady, user, notifKey, searchesKey, recentOttKey, recentCompKey, priceAlertsKey, recentViewedLocalKey]);
 
   const navigate = useCallback(
     (
@@ -502,7 +594,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const openItemDetail = useCallback(
     (item: CatalogItem | null) => {
       setSelectedItem(item);
-      if (item && user) {
+      if (!item) return;
+
+      if (user) {
         const cacheKey = `${user.uid}:${item.id}`;
         const lastWritten = recentViewWriteCacheRef.current.get(cacheKey) ?? 0;
         const now = Date.now();
@@ -514,25 +608,30 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             recentViewWriteCacheRef.current.delete(cacheKey);
           });
         }
-        setRecentlyViewed((prev) => {
-          const filtered = prev.filter((r) => r.itemId !== item.id);
-          return [
-            {
-              id: item.id,
-              ownerId: user.uid,
-              itemId: item.id,
-              categorySlug: item.categorySlug,
-              title: item.title,
-              brandOrProvider: item.brandOrProvider,
-              priceInr: item.priceInr,
-              viewedAt: new Date().toISOString(),
-            },
-            ...filtered,
-          ].slice(0, 20);
-        });
       }
+
+      setRecentlyViewed((prev) => {
+        const filtered = prev.filter((r) => r.itemId !== item.id);
+        const next: RecentlyViewedEntry[] = [
+          {
+            id: item.id,
+            ownerId: user?.uid ?? 'guest',
+            itemId: item.id,
+            categorySlug: item.categorySlug,
+            title: item.title,
+            brandOrProvider: item.brandOrProvider,
+            priceInr: item.priceInr,
+            viewedAt: new Date().toISOString(),
+          },
+          ...filtered,
+        ].slice(0, 20);
+        if (!user) {
+          writeJsonStorage(recentViewedLocalKey, next);
+        }
+        return next;
+      });
     },
-    [user, recentlyViewed]
+    [user, recentlyViewed, recentViewedLocalKey]
   );
 
   const openOttDetail = useCallback(
@@ -787,6 +886,11 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       watchHistory,
       recentlyViewed,
       recentOttViewed,
+      recentComparisons,
+      recordRecentComparison,
+      priceAlerts,
+      addPriceAlert,
+      removePriceAlert,
       recentSearches,
       recordSearchQuery,
       clearSearchHistory,
@@ -840,6 +944,11 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       watchHistory,
       recentlyViewed,
       recentOttViewed,
+      recentComparisons,
+      recordRecentComparison,
+      priceAlerts,
+      addPriceAlert,
+      removePriceAlert,
       recentSearches,
       recordSearchQuery,
       clearSearchHistory,

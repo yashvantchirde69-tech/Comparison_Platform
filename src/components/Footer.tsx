@@ -112,6 +112,42 @@ export const Footer: React.FC = () => {
               <li>
                 <button
                   type="button"
+                  onClick={() => navigate('ai-tools')}
+                  className="hover:text-[#2563EB] dark:hover:text-blue-400 hover:translate-x-0.5 transition-all duration-150 cursor-pointer font-medium text-[#0F172A] dark:text-slate-200"
+                >
+                  AI Tools Hub
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate('guides')}
+                  className="hover:text-[#2563EB] dark:hover:text-blue-400 hover:translate-x-0.5 transition-all duration-150 cursor-pointer"
+                >
+                  Guides &amp; Reviews
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate('deals')}
+                  className="hover:text-[#2563EB] dark:hover:text-blue-400 hover:translate-x-0.5 transition-all duration-150 cursor-pointer"
+                >
+                  Deals &amp; Price Watch
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate('brands')}
+                  className="hover:text-[#2563EB] dark:hover:text-blue-400 hover:translate-x-0.5 transition-all duration-150 cursor-pointer"
+                >
+                  Brand Directory
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={() => navigate('entertainment')}
                   className="hover:text-[#2563EB] dark:hover:text-blue-400 hover:translate-x-0.5 transition-all duration-150 cursor-pointer"
                 >

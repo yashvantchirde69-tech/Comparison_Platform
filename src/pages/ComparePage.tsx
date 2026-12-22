@@ -44,6 +44,8 @@ export const ComparePage: React.FC = () => {
     savedComparisons,
     deleteComparison,
     recentlyViewed,
+    recentComparisons,
+    recordRecentComparison,
     navigate,
     showToast,
   } = usePlatform();
@@ -156,6 +158,33 @@ export const ComparePage: React.FC = () => {
     }
     return winner.id;
   }, [comparedItems, allowValueWinner]);
+
+  const comparisonSummary = useMemo(() => {
+    if (comparedItems.length < 2) return null;
+    const prices = comparedItems.map((i) => i.priceInr);
+    const minPrice = Math.min(...prices);
+    const maxPrice = Math.max(...prices);
+    let diffSpecs = 0;
+    let sameSpecs = 0;
+    for (const field of category.specFields) {
+      const vals = comparedItems.map((i) => formatSpecValue(i.specs[field.key]));
+      if (vals.every((v) => v === vals[0])) sameSpecs += 1;
+      else diffSpecs += 1;
+    }
+    return {
+      minPrice,
+      maxPrice,
+      spread: maxPrice - minPrice,
+      diffSpecs,
+      sameSpecs,
+    };
+  }, [comparedItems, category.specFields]);
+
+  useEffect(() => {
+    if (comparedItems.length >= 2) {
+      recordRecentComparison(activeCategory, comparedItems);
+    }
+  }, [activeCategory, comparedItems, recordRecentComparison]);
 
   const handleCategorySwitch = (slug: typeof activeCategory, syncSection = false) => {
     setActiveCategory(slug);
@@ -423,6 +452,37 @@ export const ComparePage: React.FC = () => {
             )}
           </div>
         ) : (
+          <>
+          {comparisonSummary && (
+            <div className="px-6 py-3 bg-[#F8FAFC] dark:bg-slate-800/40 border-b border-[#E2E8F0] dark:border-slate-800 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-[#475569] dark:text-slate-300">
+              <span>
+                Price spread:{' '}
+                <strong className="font-mono tabular-nums text-[#0F172A] dark:text-white">
+                  {formatINR(comparisonSummary.minPrice)} – {formatINR(comparisonSummary.maxPrice)}
+                </strong>
+                {comparisonSummary.spread > 0 && (
+                  <span className="text-[#64748B] dark:text-slate-400">
+                    {' '}(Δ {formatINR(comparisonSummary.spread)})
+                  </span>
+                )}
+              </span>
+              <span>
+                Differing specs:{' '}
+                <strong className="font-mono tabular-nums text-[#2563EB] dark:text-blue-400">
+                  {comparisonSummary.diffSpecs}
+                </strong>
+              </span>
+              <span>
+                Identical specs:{' '}
+                <strong className="font-mono tabular-nums text-[#0F172A] dark:text-white">
+                  {comparisonSummary.sameSpecs}
+                </strong>
+              </span>
+              <span className="text-[11px] text-[#64748B] dark:text-slate-400 sm:ml-auto">
+                Factual differences only — no opaque ratings
+              </span>
+            </div>
+          )}
           <div className="overflow-x-auto scrollbar-subtle">
             <table className="w-full min-w-[660px] border-collapse text-sm">
               <thead>
@@ -552,6 +612,7 @@ export const ComparePage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
       )}
@@ -616,6 +677,43 @@ export const ComparePage: React.FC = () => {
                     </button>
                   </div>
                 </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Recently Viewed Comparisons Strip */}
+      {recentComparisons.length > 0 && (
+        <section className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 shadow-xs space-y-3">
+          <div>
+            <h2 className="text-sm font-bold text-[#0F172A] dark:text-white">
+              Recently Viewed Comparisons ({recentComparisons.length})
+            </h2>
+            <p className="text-xs text-[#64748B] dark:text-slate-400">
+              Jump straight back into matrices you opened in this browser.
+            </p>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-subtle">
+            {recentComparisons.slice(0, 6).map((rc) => {
+              const cat = getCategoryBySlug(rc.categorySlug);
+              return (
+                <button
+                  key={rc.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(rc.categorySlug);
+                    setCompareIdsDirect(rc.itemIds);
+                    const el = document.getElementById('comparison-matrix');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="text-left min-w-[220px] max-w-[270px] bg-[#F8FAFC] dark:bg-slate-800/70 border border-[#E2E8F0] dark:border-slate-700 hover:border-[#2563EB]/50 rounded-lg p-3 shrink-0 cursor-pointer"
+                >
+                  <p className="text-[11px] font-medium text-[#2563EB] dark:text-blue-400">{cat.shortName}</p>
+                  <p className="text-xs font-semibold text-[#0F172A] dark:text-white truncate mt-0.5">
+                    {rc.itemTitles.join(' vs ')}
+                  </p>
+                </button>
               );
             })}
           </div>

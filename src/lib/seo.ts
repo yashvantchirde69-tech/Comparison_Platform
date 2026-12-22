@@ -17,6 +17,30 @@ export function getRouteSeoMeta(page: AppPage, activeCategory?: CategorySlug): R
         description: `${cat.description} Compare up to four listings side by side with clear source attribution and INR pricing.`,
       };
     }
+    case 'ai-tools':
+      return {
+        title: `AI Tools Comparison – ChatGPT, Gemini, Claude, Copilot & More | ${SITE_NAME}`,
+        description:
+          'Compare ChatGPT, Google Gemini, Claude, Microsoft Copilot, Perplexity AI, and DeepSeek side by side — separated consumer vs API pricing, 16 features, and transparent rule-based recommendations.',
+      };
+    case 'guides':
+      return {
+        title: `Buying Guides, Explainers & Reviews | ${SITE_NAME}`,
+        description:
+          'Structured buying-guide frameworks, comparison explainers, and transparent editorial templates for smartphones, EVs, laptops, broadband, health insurance, and credit cards.',
+      };
+    case 'deals':
+      return {
+        title: `Deals & Price Intelligence Watchlist | ${SITE_NAME}`,
+        description:
+          'Track target prices locally in your browser and inspect honest price-history and multi-seller feed availability across all 50 MyPlatform categories.',
+      };
+    case 'brands':
+      return {
+        title: `Brand & Provider Directory | ${SITE_NAME}`,
+        description:
+          'Browse popular brands, telecom operators, OTT providers, and catalog-listed demo providers across all 50 comparison categories on MyPlatform.',
+      };
     case 'entertainment':
       return {
         title: `OTT Entertainment – Movies & Web Series | ${SITE_NAME}`,

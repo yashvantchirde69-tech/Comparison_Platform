@@ -27,6 +27,8 @@ import {
   ScrollText,
   Settings,
   ImageIcon,
+  BookOpen,
+  Bot,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
@@ -36,6 +38,8 @@ import { formatINR, formatRelativeTime, exportToCsv, toTimestampMillis } from '.
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { sanitizeUrl, catalogItemSchema, ottTitleSchema, providerSchema, siteSettingsSchema } from '../lib/validation';
 import { BrandMark } from '../components/BrandMark';
+import { AdminContentManager } from '../components/AdminContentManager';
+import { AdminAiToolsManager } from '../components/AdminAiToolsManager';
 import { AnimatedCounter, Breadcrumbs } from '../components/MotionPrimitives';
 import { BrandedLoader } from '../components/BrandedLoader';
 import {
@@ -67,7 +71,7 @@ import type {
   UserProfile,
 } from '../types';
 
-type AdminTab = 'overview' | 'catalog' | 'providers' | 'ott' | 'users' | 'enquiries' | 'logs' | 'settings';
+type AdminTab = 'overview' | 'catalog' | 'providers' | 'ott' | 'ai-tools' | 'content' | 'users' | 'enquiries' | 'logs' | 'settings';
 
 function parseCsvLine(line: string): string[] {
   const fields: string[] = [];
@@ -456,6 +460,8 @@ export const AdminDashboard: React.FC = () => {
     { id: 'catalog', label: 'Products & Plans', count: items.length, icon: Package },
     { id: 'providers', label: 'Providers', count: providers.length, icon: Building2 },
     { id: 'ott', label: 'OTT Content', count: ottList.length, icon: Film },
+    { id: 'ai-tools', label: 'AI Tools', icon: Bot },
+    { id: 'content', label: 'Editorial & Deals', icon: BookOpen },
     { id: 'users', label: 'Users', count: users.length, icon: Users },
     { id: 'enquiries', label: 'Enquiries', count: enquiries.length, icon: MessageSquare },
     { id: 'logs', label: 'Audit Logs', count: logs.length, icon: ScrollText },
@@ -1367,6 +1373,10 @@ export const AdminDashboard: React.FC = () => {
               )}
             </div>
           )}
+
+          {tab === 'ai-tools' && <AdminAiToolsManager />}
+
+          {tab === 'content' && <AdminContentManager />}
 
           {tab === 'settings' && (
             <form

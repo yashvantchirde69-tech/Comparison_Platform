@@ -281,6 +281,10 @@ export interface AdminLog {
 export type AppPage =
   | 'home'
   | 'compare'
+  | 'ai-tools'
+  | 'guides'
+  | 'deals'
+  | 'brands'
   | 'entertainment'
   | 'search'
   | 'about'
@@ -291,7 +295,14 @@ export type AppPage =
   | 'admin'
   | 'not-found';
 
-export type NotificationKind = 'compare' | 'favourite' | 'watchlist' | 'playback' | 'account' | 'admin';
+export type NotificationKind =
+  | 'compare'
+  | 'favourite'
+  | 'watchlist'
+  | 'playback'
+  | 'price-alert'
+  | 'account'
+  | 'admin';
 
 export interface AppNotification {
   id: string;
@@ -316,3 +327,74 @@ export interface RecentOttEntry {
   viewedAt: string;
 }
 
+export type EditorialKind = 'buying-guide' | 'explainer' | 'news' | 'review';
+
+export interface EditorialSection {
+  heading: string;
+  body: string;
+  checklist?: string[];
+}
+
+export interface EditorialArticle {
+  id: string;
+  slug: string;
+  kind: EditorialKind;
+  title: string;
+  summary: string;
+  categorySlug: CategorySlug;
+  relatedCategories: CategorySlug[];
+  readMinutes: number;
+  authorLabel: string;
+  statusLabel: string;
+  isTemplate: boolean;
+  keyTakeaways: string[];
+  sections: EditorialSection[];
+}
+
+export interface VerifiedDealRecord {
+  id: string;
+  title: string;
+  merchantName: string;
+  categorySlug: CategorySlug;
+  itemId?: string;
+  listedPriceInr: number;
+  verifiedAt: string;
+  sourceUrl: string;
+  termsNote: string;
+}
+
+export interface PriceHistoryPoint {
+  date: string;
+  priceInr: number;
+  merchantName: string;
+}
+
+export interface PriceAlertEntry {
+  id: string;
+  itemId: string;
+  itemTitle: string;
+  brandOrProvider: string;
+  categorySlug: CategorySlug;
+  currentPriceInr: number;
+  targetPriceInr: number;
+  priceUnit?: string;
+  isDemo: boolean;
+  createdAt: string;
+}
+
+export interface RecentComparisonEntry {
+  id: string;
+  categorySlug: CategorySlug;
+  itemIds: string[];
+  itemTitles: string[];
+  viewedAt: string;
+}
+
+export interface FeaturedSectionConfig {
+  id: string;
+  label: string;
+  categorySlug: CategorySlug;
+  enabled: boolean;
+  sortOrder: number;
+  note: string;
+}

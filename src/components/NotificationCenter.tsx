@@ -24,6 +24,8 @@ function KindIcon({ kind }: { kind: NotificationKind }) {
       return <Bookmark className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />;
     case 'playback':
       return <Play className="h-4 w-4 text-[#16A34A] dark:text-emerald-400" />;
+    case 'price-alert':
+      return <Bell className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />;
     case 'admin':
       return <Shield className="h-4 w-4 text-[#172554] dark:text-blue-300" />;
     default:
