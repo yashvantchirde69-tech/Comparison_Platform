@@ -27,7 +27,65 @@ export default defineConfig(() => {
           }
         },
       },
+      // Injects hero preload after Vite asset rewriting so the preloaded URL matches
+      // the runtime "/src/assets/images/..." path verbatim (avoids double download in prod).
+      {
+        name: 'hero-image-preload',
+        transformIndexHtml: {
+          order: 'post',
+          handler() {
+            return [
+              {
+                tag: 'link',
+                attrs: {
+                  rel: 'preload',
+                  as: 'image',
+                  type: 'image/avif',
+                  imagesrcset:
+                    '/src/assets/images/hero_myplatform_showcase_1797831095543-720w.avif 720w, /src/assets/images/hero_myplatform_showcase_1797831095543.avif 1440w',
+                  imagesizes: '(max-width: 1023px) 96vw, 50vw',
+                  fetchpriority: 'high',
+                },
+                injectTo: 'head',
+              },
+            ];
+          },
+        },
+      },
     ],
+    build: {
+      minify: true,
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            const normalized = id.replace(/\\/g, '/');
+            if (normalized.includes('/node_modules/')) {
+              if (/\/node_modules\/(react|react-dom|scheduler)\//.test(normalized)) {
+                return 'react-vendor';
+              }
+              if (normalized.includes('/firebase/') || normalized.includes('/@firebase/')) {
+                return 'firebase-vendor';
+              }
+              if (normalized.includes('/lucide-react/')) {
+                return 'icons-vendor';
+              }
+              if (normalized.includes('/zod/')) {
+                return 'zod-vendor';
+              }
+              return undefined;
+            }
+            if (
+              normalized.includes('/src/data/demoSupplement') ||
+              normalized.includes('/src/data/extendedDemo') ||
+              normalized.includes('/src/data/listingImageMap')
+            ) {
+              return 'demo-catalog-data';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {

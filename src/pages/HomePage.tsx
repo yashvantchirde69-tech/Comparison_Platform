@@ -16,6 +16,7 @@ import {
 import { usePlatform } from '../context/PlatformContext';
 import { CATEGORY_SECTIONS, CATEGORIES, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
 import { HERO_IMAGE } from '../data/demoCatalog';
+import { getHeroAvifSrcSet, getResponsiveSrcSet, HERO_IMAGE_SIZES } from '../lib/imageVariants';
 import { formatINR } from '../lib/formatters';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { CategoryThumb } from '../components/CategoryThumb';
@@ -167,15 +168,63 @@ export const HomePage: React.FC = () => {
     navigate('search', { query: trimmed });
   };
 
-  const recharges = catalogItems.filter((i) => i.categorySlug === 'mobile-recharge').slice(0, 4);
-  const phones = catalogItems.filter((i) => i.categorySlug === 'smartphones').slice(0, 4);
-  const laptops = catalogItems.filter((i) => i.categorySlug === 'laptops').slice(0, 3);
-  const broadband = catalogItems.filter((i) => i.categorySlug === 'broadband').slice(0, 3);
-  const ottPlans = catalogItems.filter((i) => i.categorySlug === 'ott-subscriptions').slice(0, 4);
-  const recentAdded = catalogItems.slice(-4).reverse();
+  // Single-pass memoized index of category stats & featured slices (avoids 50+ filters per render)
+  const {
+    categoryStats,
+    recharges,
+    phones,
+    laptops,
+    broadband,
+    ottPlans,
+    recentAdded,
+  } = useMemo(() => {
+    const stats = new Map<string, { count: number; hasLive: boolean; allDemo: boolean }>();
+    const r: CatalogItem[] = [];
+    const ph: CatalogItem[] = [];
+    const lp: CatalogItem[] = [];
+    const bb: CatalogItem[] = [];
+    const ott: CatalogItem[] = [];
 
-  const trendingMovies = ottTitles.filter((t) => t.type === 'movie').slice(0, 4);
-  const popularSeries = ottTitles.filter((t) => t.type === 'series').slice(0, 4);
+    for (const item of catalogItems) {
+      const prev = stats.get(item.categorySlug);
+      if (prev) {
+        prev.count += 1;
+        if (!item.isDemo) {
+          prev.hasLive = true;
+          prev.allDemo = false;
+        }
+      } else {
+        stats.set(item.categorySlug, {
+          count: 1,
+          hasLive: !item.isDemo,
+          allDemo: Boolean(item.isDemo),
+        });
+      }
+      if (item.categorySlug === 'mobile-recharge' && r.length < 4) r.push(item);
+      else if (item.categorySlug === 'smartphones' && ph.length < 4) ph.push(item);
+      else if (item.categorySlug === 'laptops' && lp.length < 3) lp.push(item);
+      else if (item.categorySlug === 'broadband' && bb.length < 3) bb.push(item);
+      else if (item.categorySlug === 'ott-subscriptions' && ott.length < 4) ott.push(item);
+    }
+
+    return {
+      categoryStats: stats,
+      recharges: r,
+      phones: ph,
+      laptops: lp,
+      broadband: bb,
+      ottPlans: ott,
+      recentAdded: catalogItems.slice(-4).reverse(),
+    };
+  }, [catalogItems]);
+
+  const { trendingMovies, popularSeries } = useMemo(
+    () => ({
+      trendingMovies: ottTitles.filter((t) => t.type === 'movie').slice(0, 4),
+      popularSeries: ottTitles.filter((t) => t.type === 'series').slice(0, 4),
+    }),
+    [ottTitles]
+  );
 
   return (
     <div className="space-y-20">
@@ -314,15 +363,29 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '120ms' }}>
-              <div className="group h-full min-h-[280px] rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-800 shadow-sm hover:shadow-md transition-shadow duration-300">
-                <img
-                  src={HERO_IMAGE}
-                  alt="Smartphone, laptop, tablet, and wireless headphones arranged on a minimalist stone surface"
-                  referrerPolicy="no-referrer"
-                  fetchPriority="high"
-                  decoding="async"
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
+              <div className="group aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[320px] rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-800 shadow-sm hover:shadow-md transition-shadow duration-300">
+                <picture className="block w-full h-full">
+                  <source
+                    type="image/avif"
+                    srcSet={getHeroAvifSrcSet(HERO_IMAGE)}
+                    sizes={HERO_IMAGE_SIZES}
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet={getResponsiveSrcSet(HERO_IMAGE)}
+                    sizes={HERO_IMAGE_SIZES}
+                  />
+                  <img
+                    src={HERO_IMAGE}
+                    width={1440}
+                    height={960}
+                    alt="Smartphone, laptop, tablet, and wireless headphones arranged on a minimalist stone surface"
+                    referrerPolicy="no-referrer"
+                    fetchPriority="high"
+                    decoding="sync"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  />
+                </picture>
               </div>
             </div>
           </div>
@@ -517,10 +580,10 @@ export const HomePage: React.FC = () => {
             <>
               <div key={`${activeSection}-${showAllCats}`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 animate-tab-in">
                 {displayedCats.map((cat, idx) => {
-                  const catItems = catalogItems.filter((i) => i.categorySlug === cat.slug);
-                  const count = catItems.length;
-                  const allDemo = count > 0 && catItems.every((i) => i.isDemo);
-                  const hasLive = count > 0 && catItems.some((i) => !i.isDemo);
+                  const st = categoryStats.get(cat.slug);
+                  const count = st?.count ?? 0;
+                  const allDemo = Boolean(st?.allDemo);
+                  const hasLive = Boolean(st?.hasLive);
                   return (
                     <button
                       key={cat.slug}
@@ -536,7 +599,7 @@ export const HomePage: React.FC = () => {
                             name={cat.name}
                             className="aspect-[16/10]"
                           />
-                          <div className="absolute top-5 left-5 z-20 h-8 w-8 rounded-lg bg-white/92 dark:bg-slate-900/90 backdrop-blur-xs text-[#2563EB] dark:text-blue-400 border border-[#E2E8F0]/80 dark:border-slate-700/80 shadow-xs flex items-center justify-center group-hover:bg-[#2563EB] group-hover:text-white group-hover:border-[#2563EB] transition-colors duration-200">
+                          <div className="absolute top-5 left-5 z-20 h-8 w-8 rounded-lg bg-white/95 dark:bg-slate-900/95 text-[#2563EB] dark:text-blue-400 border border-[#E2E8F0]/80 dark:border-slate-700/80 shadow-xs flex items-center justify-center group-hover:bg-[#2563EB] group-hover:text-white group-hover:border-[#2563EB] transition-colors duration-200">
                             <CategoryIcon name={cat.iconName} className="h-4 w-4" />
                           </div>
                         </div>
@@ -645,7 +708,7 @@ export const HomePage: React.FC = () => {
       </RevealOnScroll>
 
       {/* Popular Brands & Telecom Operators */}
-      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <RevealOnScroll className="mp-cv-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-7">
           <h2 className="text-2xl font-bold text-[#0F172A] dark:text-white">Popular Brands & Operators</h2>
           <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1">
@@ -701,7 +764,7 @@ export const HomePage: React.FC = () => {
       </RevealOnScroll>
 
       {/* Trending Smartphones */}
-      <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <RevealOnScroll className="mp-cv-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeader
           title="Trending Smartphones"
           subtitle="Side-by-side chipset, RAM, camera, and battery comparisons with studio imagery."
@@ -790,7 +853,7 @@ export const HomePage: React.FC = () => {
       </RevealOnScroll>
 
       {/* OTT Entertainment Showcase */}
-      <section className="bg-white dark:bg-slate-900 border-y border-[#E2E8F0] dark:border-slate-800 py-16 transition-colors">
+      <section className="mp-cv-section bg-white dark:bg-slate-900 border-y border-[#E2E8F0] dark:border-slate-800 py-16 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
           <RevealOnScroll>
             <SectionHeader
@@ -964,7 +1027,7 @@ const SectionHeader: React.FC<{
   subtitle: string;
   actionLabel: string;
   onAction: () => void;
-}> = ({ title, subtitle, actionLabel, onAction }) => (
+}> = React.memo(({ title, subtitle, actionLabel, onAction }) => (
   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
     <div>
       <h2 className="text-2xl font-bold text-[#0F172A] dark:text-white">{title}</h2>
@@ -979,7 +1042,8 @@ const SectionHeader: React.FC<{
       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
     </button>
   </div>
-);
+));
+SectionHeader.displayName = 'SectionHeader';
 
 const CatalogPreviewCard: React.FC<{
   item: CatalogItem;
@@ -987,7 +1051,7 @@ const CatalogPreviewCard: React.FC<{
   inCompare: boolean;
   onCompare: () => void;
   onOpen: () => void;
-}> = ({ item, meta, inCompare, onCompare, onOpen }) => (
+}> = React.memo(({ item, meta, inCompare, onCompare, onOpen }) => (
   <article
     className={`group bg-white dark:bg-slate-900 rounded-xl p-4 flex flex-col justify-between mp-card-interactive border ${
       inCompare
@@ -1035,4 +1099,5 @@ const CatalogPreviewCard: React.FC<{
       </button>
     </div>
   </article>
-);
+));
+CatalogPreviewCard.displayName = 'CatalogPreviewCard';

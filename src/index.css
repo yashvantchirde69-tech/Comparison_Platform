@@ -395,3 +395,9 @@ html.dark .skeleton-shimmer {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Smooth scrolling & paint optimization for below-the-fold heavy sections */
+.mp-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}

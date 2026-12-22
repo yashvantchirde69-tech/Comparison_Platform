@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   Scale,
@@ -63,7 +63,8 @@ export const SearchPage: React.FC = () => {
     };
   }, []);
 
-  const q = globalQuery.trim().toLowerCase();
+  const deferredGlobalQuery = useDeferredValue(globalQuery);
+  const q = deferredGlobalQuery.trim().toLowerCase();
   const tokens = useMemo(() => q.split(/\s+/).filter(Boolean), [q]);
 
   const matchedCategories = useMemo(() => {

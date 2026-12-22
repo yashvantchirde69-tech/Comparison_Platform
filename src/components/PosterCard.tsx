@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Play, Bookmark, Check } from 'lucide-react';
 import type { OttTitle } from '../types';
 import { sanitizeUrl } from '../lib/validation';
+import { preferWebpSrc } from '../lib/imageVariants';
 import { formatRuntime } from '../lib/formatters';
 import { resolveOttPoster } from '../data/productAssets';
+import { useNearViewport } from '../hooks/useNearViewport';
 
 const THEME_CLASSES: Record<string, string> = {
   monsoon: 'from-[#0F172A] via-[#1E3A5F] to-[#0B1220]',
@@ -21,17 +23,30 @@ export const PosterCard: React.FC<{
   onPlay?: (t: OttTitle) => void;
   inWatchlist?: boolean;
   onToggleWatchlist?: (t: OttTitle) => void;
-}> = ({ title, onSelect, onPlay, inWatchlist, onToggleWatchlist }) => {
+}> = React.memo(({ title, onSelect, onPlay, inWatchlist, onToggleWatchlist }) => {
+  const rawPoster = sanitizeUrl(resolveOttPoster(title));
+  const preferredPoster = preferWebpSrc(rawPoster);
+  const [posterSrc, setPosterSrc] = useState(preferredPoster);
   const [imgFailed, setImgFailed] = useState(false);
-  const safePoster = sanitizeUrl(resolveOttPoster(title));
   const gradient = THEME_CLASSES[title.posterTheme || 'slate'] || THEME_CLASSES.slate;
+  const [containerRef, isNear] = useNearViewport<HTMLElement>('600px 0px');
 
   useEffect(() => {
+    setPosterSrc(preferredPoster);
     setImgFailed(false);
-  }, [safePoster]);
+  }, [preferredPoster]);
+
+  const handleImgError = () => {
+    if (posterSrc !== rawPoster && rawPoster) {
+      setPosterSrc(rawPoster);
+    } else {
+      setImgFailed(true);
+    }
+  };
 
   return (
     <article
+      ref={containerRef}
       role="button"
       tabIndex={0}
       aria-label={`Open details for ${title.title}`}
@@ -45,14 +60,16 @@ export const PosterCard: React.FC<{
       onClick={() => onSelect(title)}
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden">
-        {safePoster && !imgFailed ? (
+        {posterSrc && !imgFailed ? (
           <img
-            src={safePoster}
+            src={posterSrc}
+            width={640}
+            height={853}
             alt={title.title}
             referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
-            loading="lazy"
+            onError={handleImgError}
+            className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
+            loading={isNear ? 'eager' : 'lazy'}
             decoding="async"
           />
         ) : (
@@ -77,7 +94,7 @@ export const PosterCard: React.FC<{
               onToggleWatchlist(title);
             }}
             aria-label={inWatchlist ? `Remove ${title.title} from watchlist` : `Add ${title.title} to watchlist`}
-            className="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-xs text-white flex items-center justify-center mp-btn-press cursor-pointer"
+            className="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center mp-btn-press cursor-pointer"
           >
             {inWatchlist ? (
               <Check key="wl-on" className="h-3.5 w-3.5 text-[#60A5FA] animate-bookmark-pop" />
@@ -114,4 +131,6 @@ export const PosterCard: React.FC<{
       </div>
     </article>
   );
-};
+});
+
+PosterCard.displayName = 'PosterCard';

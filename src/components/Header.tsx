@@ -58,7 +58,7 @@ export const Header: React.FC = () => {
                 {item.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-0 -bottom-[17px] h-0.5 rounded-full bg-[#2563EB] dark:bg-blue-400 transition-all duration-200 origin-center ${
+                  className={`absolute inset-x-0 -bottom-[17px] h-0.5 rounded-full bg-[#2563EB] dark:bg-blue-400 transition-[opacity,transform] duration-200 origin-center ${
                     active ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-0 group-hover:opacity-40 group-hover:scale-x-75'
                   }`}
                 />
@@ -85,7 +85,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => handleNav('account')}
-              className="h-8 sm:h-10 px-2 sm:px-4 text-xs sm:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-8 sm:h-10 px-2 sm:px-4 text-xs sm:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-[background-color,transform] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Account
             </button>
@@ -93,7 +93,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="h-8 sm:h-10 px-2 sm:px-4 text-xs sm:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-8 sm:h-10 px-2 sm:px-4 text-xs sm:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-[background-color,transform] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Sign In
             </button>

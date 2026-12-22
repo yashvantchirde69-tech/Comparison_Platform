@@ -34,24 +34,68 @@ import type {
   WatchlistEntry,
 } from '../types';
 
-export async function fetchPublishedCatalog(): Promise<{ items: CatalogItem[]; fromFirestore: boolean }> {
-  const path = 'catalogItems';
-  try {
-    const q = query(collection(db, path), where('isPublished', '==', true), limit(150));
-    const snap = await getDocs(q);
-    if (snap.empty) {
-      return { items: ALL_DEMO_CATALOG_ITEMS, fromFirestore: false };
+const PUBLIC_CACHE_TTL_MS = 60_000;
+
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const publicCache = new Map<string, CacheEntry<unknown>>();
+const inflightReads = new Map<string, Promise<unknown>>();
+
+function readCached<T>(key: string, fetcher: () => Promise<T>, force = false): Promise<T> {
+  if (!force) {
+    const hit = publicCache.get(key);
+    if (hit && hit.expiresAt > Date.now()) {
+      return Promise.resolve(hit.value as T);
     }
-    const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CatalogItem, 'id'>) }));
-    const coveredSlugs = new Set(items.map((i) => i.categorySlug));
-    const fallbackForEmptyCategories = ALL_DEMO_CATALOG_ITEMS.filter(
-      (d) => !coveredSlugs.has(d.categorySlug)
-    );
-    return { items: [...items, ...fallbackForEmptyCategories], fromFirestore: true };
-  } catch (err) {
-    console.warn('Catalog fallback to local DEMO DATA:', err);
-    return { items: ALL_DEMO_CATALOG_ITEMS, fromFirestore: false };
+    const existing = inflightReads.get(key);
+    if (existing) return existing as Promise<T>;
   }
+  const p = fetcher()
+    .then((val) => {
+      publicCache.set(key, { value: val, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS });
+      inflightReads.delete(key);
+      return val;
+    })
+    .catch((err) => {
+      inflightReads.delete(key);
+      throw err;
+    });
+  inflightReads.set(key, p);
+  return p;
+}
+
+export function invalidatePublicCatalogCache(): void {
+  publicCache.clear();
+  inflightReads.clear();
+}
+
+export async function fetchPublishedCatalog(force = false): Promise<{ items: CatalogItem[]; fromFirestore: boolean }> {
+  const path = 'catalogItems';
+  return readCached(
+    'published-catalog',
+    async () => {
+      try {
+        const q = query(collection(db, path), where('isPublished', '==', true), limit(150));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          return { items: ALL_DEMO_CATALOG_ITEMS, fromFirestore: false };
+        }
+        const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CatalogItem, 'id'>) }));
+        const coveredSlugs = new Set(items.map((i) => i.categorySlug));
+        const fallbackForEmptyCategories = ALL_DEMO_CATALOG_ITEMS.filter(
+          (d) => !coveredSlugs.has(d.categorySlug)
+        );
+        return { items: [...items, ...fallbackForEmptyCategories], fromFirestore: true };
+      } catch (err) {
+        console.warn('Catalog fallback to local DEMO DATA:', err);
+        return { items: ALL_DEMO_CATALOG_ITEMS, fromFirestore: false };
+      }
+    },
+    force
+  );
 }
 
 export async function fetchAllCatalogForAdmin(): Promise<CatalogItem[]> {
@@ -65,20 +109,26 @@ export async function fetchAllCatalogForAdmin(): Promise<CatalogItem[]> {
   }
 }
 
-export async function fetchPublishedOttTitles(): Promise<{ titles: OttTitle[]; fromFirestore: boolean }> {
+export async function fetchPublishedOttTitles(force = false): Promise<{ titles: OttTitle[]; fromFirestore: boolean }> {
   const path = 'ottTitles';
-  try {
-    const q = query(collection(db, path), where('isPublished', '==', true), limit(60));
-    const snap = await getDocs(q);
-    if (snap.empty) {
-      return { titles: DEMO_OTT_TITLES, fromFirestore: false };
-    }
-    const titles = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<OttTitle, 'id'>) }));
-    return { titles, fromFirestore: true };
-  } catch (err) {
-    console.warn('OTT fallback to local DEMO DATA:', err);
-    return { titles: DEMO_OTT_TITLES, fromFirestore: false };
-  }
+  return readCached(
+    'published-ott',
+    async () => {
+      try {
+        const q = query(collection(db, path), where('isPublished', '==', true), limit(60));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          return { titles: DEMO_OTT_TITLES, fromFirestore: false };
+        }
+        const titles = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<OttTitle, 'id'>) }));
+        return { titles, fromFirestore: true };
+      } catch (err) {
+        console.warn('OTT fallback to local DEMO DATA:', err);
+        return { titles: DEMO_OTT_TITLES, fromFirestore: false };
+      }
+    },
+    force
+  );
 }
 
 export async function fetchAllOttForAdmin(): Promise<OttTitle[]> {
@@ -92,32 +142,40 @@ export async function fetchAllOttForAdmin(): Promise<OttTitle[]> {
   }
 }
 
-export async function fetchProviders(adminAll = false): Promise<ProviderRecord[]> {
+export async function fetchProviders(adminAll = false, force = false): Promise<ProviderRecord[]> {
   const path = 'providers';
-  try {
-    const q = adminAll
-      ? query(collection(db, path), limit(100))
-      : query(collection(db, path), where('isActive', '==', true), limit(100));
-    const snap = await getDocs(q);
-    if (snap.empty && !adminAll) return DEMO_PROVIDERS;
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ProviderRecord, 'id'>) }));
-  } catch (err) {
-    if (adminAll) handleFirestoreError(err, OperationType.LIST, path);
-    return DEMO_PROVIDERS;
-  }
+  const run = async () => {
+    try {
+      const q = adminAll
+        ? query(collection(db, path), limit(100))
+        : query(collection(db, path), where('isActive', '==', true), limit(100));
+      const snap = await getDocs(q);
+      if (snap.empty && !adminAll) return DEMO_PROVIDERS;
+      return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ProviderRecord, 'id'>) }));
+    } catch (err) {
+      if (adminAll) handleFirestoreError(err, OperationType.LIST, path);
+      return DEMO_PROVIDERS;
+    }
+  };
+  return adminAll ? run() : readCached('active-providers', run, force);
 }
 
-export async function fetchSiteSettings(): Promise<SiteSettings> {
-  const path = 'siteSettings/global';
-  try {
-    const snap = await getDoc(doc(db, 'siteSettings', 'global'));
-    if (snap.exists()) {
-      return { ...DEFAULT_SITE_SETTINGS, ...(snap.data() as Partial<SiteSettings>) };
-    }
-    return DEFAULT_SITE_SETTINGS;
-  } catch {
-    return DEFAULT_SITE_SETTINGS;
-  }
+export async function fetchSiteSettings(force = false): Promise<SiteSettings> {
+  return readCached(
+    'site-settings',
+    async () => {
+      try {
+        const snap = await getDoc(doc(db, 'siteSettings', 'global'));
+        if (snap.exists()) {
+          return { ...DEFAULT_SITE_SETTINGS, ...(snap.data() as Partial<SiteSettings>) };
+        }
+        return DEFAULT_SITE_SETTINGS;
+      } catch {
+        return DEFAULT_SITE_SETTINGS;
+      }
+    },
+    force
+  );
 }
 
 export async function saveSiteSettings(settings: Omit<SiteSettings, 'updatedAt'>): Promise<void> {
@@ -127,6 +185,7 @@ export async function saveSiteSettings(settings: Omit<SiteSettings, 'updatedAt'>
       ...settings,
       updatedAt: serverTimestamp(),
     });
+    invalidatePublicCatalogCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -241,6 +300,7 @@ export async function initializeDemoCatalogInFirestore(adminUid: string, adminEm
     await batch2.commit();
 
     await recordAdminLog(adminUid, adminEmail, 'INITIALIZE_CATALOG', 'catalogItems', 'state', `Initialized ${DEMO_CATALOG_ITEMS.length} catalog items and ${DEMO_OTT_TITLES.length} OTT titles.`);
+    invalidatePublicCatalogCache();
     return { items: DEMO_CATALOG_ITEMS.length, ott: DEMO_OTT_TITLES.length };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'seedMeta/state');
@@ -318,6 +378,7 @@ export async function upsertCatalogItem(item: CatalogItem, isNew: boolean, admin
       await updateDoc(doc(db, 'catalogItems', id), payload);
       await recordAdminLog(adminUid, adminEmail, 'UPDATE_ITEM', 'catalogItems', id, `Updated "${item.title}"`);
     }
+    invalidatePublicCatalogCache();
   } catch (err) {
     handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -328,6 +389,7 @@ export async function deleteCatalogItem(id: string, title: string, adminUid: str
   try {
     await deleteDoc(doc(db, 'catalogItems', id));
     await recordAdminLog(adminUid, adminEmail, 'DELETE_ITEM', 'catalogItems', id, `Deleted "${title}"`);
+    invalidatePublicCatalogCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
@@ -372,6 +434,7 @@ export async function upsertOttTitle(entry: OttTitle, isNew: boolean, adminUid: 
       await updateDoc(doc(db, 'ottTitles', id), payload);
       await recordAdminLog(adminUid, adminEmail, 'UPDATE_OTT', 'ottTitles', id, `Updated OTT title "${entry.title}"`);
     }
+    invalidatePublicCatalogCache();
   } catch (err) {
     handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -382,6 +445,7 @@ export async function deleteOttTitle(id: string, title: string, adminUid: string
   try {
     await deleteDoc(doc(db, 'ottTitles', id));
     await recordAdminLog(adminUid, adminEmail, 'DELETE_OTT', 'ottTitles', id, `Deleted OTT title "${title}"`);
+    invalidatePublicCatalogCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
@@ -399,6 +463,7 @@ export async function upsertProvider(provider: ProviderRecord, isNew: boolean, a
       updatedAt: serverTimestamp(),
     });
     await recordAdminLog(adminUid, adminEmail, isNew ? 'CREATE_PROVIDER' : 'UPDATE_PROVIDER', 'providers', id, `Saved provider "${provider.name}"`);
+    invalidatePublicCatalogCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -408,6 +473,7 @@ export async function deleteProvider(id: string, name: string, adminUid: string,
   try {
     await deleteDoc(doc(db, 'providers', id));
     await recordAdminLog(adminUid, adminEmail, 'DELETE_PROVIDER', 'providers', id, `Deleted provider "${name}"`);
+    invalidatePublicCatalogCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `providers/${id}`);
   }
@@ -582,58 +648,76 @@ export async function upsertWatchHistoryDoc(
   title: OttTitle,
   progressSeconds: number,
   durationSeconds: number,
-  episodeLabel?: string
+  episodeLabel?: string,
+  knownExists = false
 ): Promise<void> {
   const path = `users/${uid}/watchHistory/${title.id}`;
+  const ref = doc(db, 'users', uid, 'watchHistory', title.id);
+  const updatePayload = {
+    progressSeconds: Math.max(0, Math.round(progressSeconds)),
+    durationSeconds: Math.max(0, Math.round(durationSeconds)),
+    episodeLabel: (episodeLabel ?? '').slice(0, 80),
+    updatedAt: serverTimestamp(),
+  };
+  const createPayload = {
+    ownerId: uid,
+    titleId: title.id,
+    title: title.title.slice(0, 140),
+    type: title.type,
+    posterUrl: (title.posterUrl ?? '').slice(0, 500),
+    posterTheme: (title.posterTheme ?? 'slate').slice(0, 40),
+    ...updatePayload,
+  };
   try {
-    const ref = doc(db, 'users', uid, 'watchHistory', title.id);
-    const snap = await getDoc(ref);
-    if (snap.exists()) {
-      await updateDoc(ref, {
-        progressSeconds: Math.max(0, Math.round(progressSeconds)),
-        durationSeconds: Math.max(0, Math.round(durationSeconds)),
-        episodeLabel: (episodeLabel ?? '').slice(0, 80),
-        updatedAt: serverTimestamp(),
-      });
+    if (knownExists) {
+      try {
+        await updateDoc(ref, updatePayload);
+        return;
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code;
+        if (code !== 'not-found') throw err;
+      }
+      await setDoc(ref, createPayload);
     } else {
-      await setDoc(ref, {
-        ownerId: uid,
-        titleId: title.id,
-        title: title.title.slice(0, 140),
-        type: title.type,
-        posterUrl: (title.posterUrl ?? '').slice(0, 500),
-        posterTheme: (title.posterTheme ?? 'slate').slice(0, 40),
-        progressSeconds: Math.max(0, Math.round(progressSeconds)),
-        durationSeconds: Math.max(0, Math.round(durationSeconds)),
-        episodeLabel: (episodeLabel ?? '').slice(0, 80),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(ref, createPayload);
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 
-export async function recordRecentlyViewedDoc(uid: string, item: CatalogItem): Promise<void> {
+export async function recordRecentlyViewedDoc(
+  uid: string,
+  item: CatalogItem,
+  knownExists = false
+): Promise<void> {
   const path = `users/${uid}/recentlyViewed/${item.id}`;
+  const ref = doc(db, 'users', uid, 'recentlyViewed', item.id);
+  const updatePayload = {
+    viewedAt: serverTimestamp(),
+    priceInr: Number(item.priceInr) || 0,
+  };
+  const createPayload = {
+    ownerId: uid,
+    itemId: item.id,
+    categorySlug: item.categorySlug,
+    title: item.title.slice(0, 140),
+    brandOrProvider: item.brandOrProvider.slice(0, 80),
+    priceInr: Number(item.priceInr) || 0,
+    viewedAt: serverTimestamp(),
+  };
   try {
-    const ref = doc(db, 'users', uid, 'recentlyViewed', item.id);
-    const snap = await getDoc(ref);
-    if (snap.exists()) {
-      await updateDoc(ref, {
-        viewedAt: serverTimestamp(),
-        priceInr: Number(item.priceInr) || 0,
-      });
+    if (knownExists) {
+      try {
+        await updateDoc(ref, updatePayload);
+        return;
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code;
+        if (code !== 'not-found') throw err;
+      }
+      await setDoc(ref, createPayload);
     } else {
-      await setDoc(ref, {
-        ownerId: uid,
-        itemId: item.id,
-        categorySlug: item.categorySlug,
-        title: item.title.slice(0, 140),
-        brandOrProvider: item.brandOrProvider.slice(0, 80),
-        priceInr: Number(item.priceInr) || 0,
-        viewedAt: serverTimestamp(),
-      });
+      await setDoc(ref, createPayload);
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);

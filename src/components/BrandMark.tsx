@@ -1,92 +1,84 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Building2 } from 'lucide-react';
+import { resolveBrandLogo } from '../data/brandLogos';
 
-interface BrandStyle {
-  initials: string;
-  bg: string;
-  text: string;
-  ring?: string;
-}
-
-const BRAND_MAP: Record<string, BrandStyle> = {
-  // Telecom Operators
-  jio: { initials: 'Jio', bg: '#0A2885', text: '#FFFFFF' },
-  jiofiber: { initials: 'JF', bg: '#0A2885', text: '#FFFFFF' },
-  airtel: { initials: 'A', bg: '#E40000', text: '#FFFFFF' },
-  'airtel xstream fiber': { initials: 'AX', bg: '#E40000', text: '#FFFFFF' },
-  'airtel digital tv': { initials: 'AD', bg: '#E40000', text: '#FFFFFF' },
-  vi: { initials: 'Vi', bg: '#ED1C24', text: '#FFD400' },
-  bsnl: { initials: 'BS', bg: '#0056A6', text: '#FFFFFF' },
-  'act fibernet': { initials: 'ACT', bg: '#D91B24', text: '#FFFFFF' },
-  'tata play': { initials: 'TP', bg: '#6E2A8B', text: '#FFFFFF' },
-  // Smartphone & Tech Brands
-  apple: { initials: 'AP', bg: '#111827', text: '#FFFFFF' },
-  samsung: { initials: 'S', bg: '#1428A0', text: '#FFFFFF' },
-  oneplus: { initials: '1+', bg: '#EB0028', text: '#FFFFFF' },
-  'google pixel': { initials: 'G', bg: '#1A73E8', text: '#FFFFFF' },
-  xiaomi: { initials: 'Mi', bg: '#FF6900', text: '#FFFFFF' },
-  lenovo: { initials: 'L', bg: '#E2231A', text: '#FFFFFF' },
-  asus: { initials: 'AS', bg: '#00539B', text: '#FFFFFF' },
-  dell: { initials: 'D', bg: '#007DB8', text: '#FFFFFF' },
-  hp: { initials: 'HP', bg: '#0096D6', text: '#FFFFFF' },
-  sony: { initials: 'SY', bg: '#0F172A', text: '#FFFFFF' },
-  amazfit: { initials: 'AZ', bg: '#0D9488', text: '#FFFFFF' },
-  boat: { initials: 'bA', bg: '#111827', text: '#F43F5E' },
-  jbl: { initials: 'JBL', bg: '#FF3300', text: '#FFFFFF' },
-  lg: { initials: 'LG', bg: '#A50034', text: '#FFFFFF' },
-  bosch: { initials: 'B', bg: '#E20015', text: '#FFFFFF' },
-  // OTT Services
-  netflix: { initials: 'N', bg: '#141414', text: '#E50914' },
-  'amazon prime video': { initials: 'PV', bg: '#00A8E1', text: '#FFFFFF' },
-  jiohotstar: { initials: 'JH', bg: '#1D4ED8', text: '#FFFFFF' },
-  sonyliv: { initials: 'SL', bg: '#1E293B', text: '#FACC15' },
-  zee5: { initials: 'Z5', bg: '#6D28D9', text: '#FFFFFF' },
-  // Banks & Insurers
-  'hdfc bank': { initials: 'HB', bg: '#004C8F', text: '#FFFFFF' },
-  'sbi card': { initials: 'SBI', bg: '#1B5E9E', text: '#FFFFFF' },
-  'icici bank': { initials: 'IC', bg: '#B02A30', text: '#FFFFFF' },
-  'star health': { initials: 'SH', bg: '#0E4C92', text: '#FFFFFF' },
-  'hdfc ergo': { initials: 'HE', bg: '#DC2626', text: '#FFFFFF' },
-};
-
-export function getBrandStyle(name: string): BrandStyle {
-  const key = name.trim().toLowerCase();
-  if (BRAND_MAP[key]) return BRAND_MAP[key];
-  const words = name.trim().split(/\s+/);
-  const initials = words.length >= 2
-    ? (words[0][0] + words[1][0]).toUpperCase()
-    : name.trim().slice(0, 2).toUpperCase() || 'MP';
-  return {
-    initials,
-    bg: '#172554',
-    text: '#FFFFFF',
-  };
-}
-
+/**
+ * Renders the genuine original logo for every real-world brand present in MyPlatform.
+ * Intentionally fictional demo placeholder providers (Demo*, Sample*, Example*, *(Demo)*)
+ * display a clean monochrome Building2 emblem so no real trademark is falsely attached.
+ */
 export const BrandMark: React.FC<{
   name: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   showLabel?: boolean;
   className?: string;
-}> = ({ name, size = 'sm', showLabel = false, className = '' }) => {
-  const style = getBrandStyle(name);
-  const dims =
+}> = React.memo(({ name, size = 'sm', showLabel = false, className = '' }) => {
+  const logo = resolveBrandLogo(name);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [logo?.src]);
+
+  const boxDims =
     size === 'xs'
-      ? 'h-6 min-w-6 px-1 text-[10px] rounded-md'
+      ? logo?.wide
+        ? 'h-6 w-9 px-1 rounded-md'
+        : 'h-6 w-6 p-0.5 rounded-md'
       : size === 'sm'
-      ? 'h-8 min-w-8 px-1.5 text-[11px] rounded-lg'
+      ? logo?.wide
+        ? 'h-8 w-12 px-1.5 rounded-lg'
+        : 'h-8 w-8 p-1 rounded-lg'
       : size === 'md'
-      ? 'h-10 min-w-10 px-2 text-xs rounded-lg'
-      : 'h-12 min-w-12 px-2.5 text-sm rounded-xl';
+      ? logo?.wide
+        ? 'h-11 w-16 px-2 rounded-lg'
+        : 'h-11 w-11 p-1.5 rounded-lg'
+      : logo?.wide
+      ? 'h-13 w-20 px-2.5 rounded-xl'
+      : 'h-13 w-13 p-2 rounded-xl';
+
+  const fallbackDims =
+    size === 'xs'
+      ? 'h-6 w-6 rounded-md'
+      : size === 'sm'
+      ? 'h-8 w-8 rounded-lg'
+      : size === 'md'
+      ? 'h-11 w-11 rounded-lg'
+      : 'h-13 w-13 rounded-xl';
+
+  const iconSize =
+    size === 'xs' ? 'h-3.5 w-3.5' : size === 'sm' ? 'h-4 w-4' : size === 'md' ? 'h-5 w-5' : 'h-6 w-6';
+
+  const surfaceClass =
+    logo?.bg === 'dark'
+      ? 'bg-[#141414] border-slate-700/60'
+      : 'bg-white border-[#E2E8F0] dark:border-slate-700/70';
 
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span
-        aria-hidden="true"
-        style={{ backgroundColor: style.bg, color: style.text }}
-        className={`inline-flex items-center justify-center font-display font-bold tracking-tight shrink-0 shadow-xs border border-black/5 dark:border-white/10 ${dims}`}
-      >
-        {style.initials}
-      </span>
+      {logo && !imgFailed ? (
+        <span
+          className={`inline-flex items-center justify-center shrink-0 border shadow-xs overflow-hidden ${surfaceClass} ${boxDims}`}
+        >
+          <img
+            src={logo.src}
+            alt={logo.alt}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-contain object-center select-none"
+          />
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          title={`${name} (Demo provider)`}
+          className={`inline-flex items-center justify-center shrink-0 bg-[#F8FAFC] dark:bg-slate-800/90 text-[#64748B] dark:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 ${fallbackDims}`}
+        >
+          <Building2 className={iconSize} />
+        </span>
+      )}
       {showLabel && (
         <span className="font-medium text-[#0F172A] dark:text-slate-100 truncate">
           {name}
@@ -94,7 +86,9 @@ export const BrandMark: React.FC<{
       )}
     </span>
   );
-};
+});
+
+BrandMark.displayName = 'BrandMark';
 
 export const POPULAR_BRANDS = [
   { name: 'Apple', category: 'smartphones' as const, group: 'Devices' },

@@ -70,7 +70,7 @@ interface PlatformContextValue {
   catalogLoading: boolean;
   catalogSource: 'firestore' | 'demo';
   ottSource: 'firestore' | 'demo';
-  refreshCatalog: () => Promise<void>;
+  refreshCatalog: (force?: boolean) => Promise<void>;
   compareIds: string[];
   toggleCompare: (itemId: string) => { ok: boolean; message?: string };
   setCompareIdsDirect: (ids: string[]) => void;
@@ -130,7 +130,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [ottTitles, setOttTitles] = useState<OttTitle[]>(DEMO_OTT_TITLES);
   const [providers, setProviders] = useState<ProviderRecord[]>(DEMO_PROVIDERS);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogSource, setCatalogSource] = useState<'firestore' | 'demo'>('demo');
   const [ottSource, setOttSource] = useState<'firestore' | 'demo'>('demo');
 
@@ -232,7 +232,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     writeJsonStorage<string[]>(searchesKey, []);
   }, [searchesKey]);
 
-  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+  const unreadNotificationsCount = useMemo(
+    () => notifications.reduce((acc, n) => (n.read ? acc : acc + 1), 0),
+    [notifications]
+  );
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -244,14 +247,14 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => clearTimeout(t);
   }, [toast]);
 
-  const refreshCatalog = useCallback(async () => {
-    setCatalogLoading(true);
+  const refreshCatalog = useCallback(async (force = false) => {
+    if (force) setCatalogLoading(true);
     try {
       const [catRes, ottRes, provRes, settingsRes] = await Promise.all([
-        fetchPublishedCatalog(),
-        fetchPublishedOttTitles(),
-        fetchProviders(false),
-        fetchSiteSettings(),
+        fetchPublishedCatalog(force),
+        fetchPublishedOttTitles(force),
+        fetchProviders(false, force),
+        fetchSiteSettings(force),
       ]);
       setCatalogItems(catRes.items);
       setCatalogSource(catRes.fromFirestore ? 'firestore' : 'demo');
@@ -260,12 +263,16 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setProviders(provRes);
       setSiteSettings(settingsRes);
     } finally {
-      setCatalogLoading(false);
+      if (force) setCatalogLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void refreshCatalog();
+    // Hydrate live Firestore data right after first paint so demo content renders immediately
+    const timer = window.setTimeout(() => {
+      void refreshCatalog(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [refreshCatalog]);
 
   // Sync dynamic document title, description, canonical URL, and social tags
@@ -502,7 +509,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         // Throttle repeat writes for the same product within 5 minutes to stay well within free-tier quotas
         if (now - lastWritten > 5 * 60 * 1000) {
           recentViewWriteCacheRef.current.set(cacheKey, now);
-          void recordRecentlyViewedDoc(user.uid, item).catch(() => {
+          const knownExists = recentlyViewed.some((r) => r.itemId === item.id);
+          void recordRecentlyViewedDoc(user.uid, item, knownExists).catch(() => {
             recentViewWriteCacheRef.current.delete(cacheKey);
           });
         }
@@ -524,7 +532,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       }
     },
-    [user]
+    [user, recentlyViewed]
   );
 
   const openOttDetail = useCallback(
@@ -715,7 +723,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     async (title: OttTitle, progressSeconds: number, durationSeconds: number, episodeLabel?: string) => {
       if (!user) return;
       try {
-        await upsertWatchHistoryDoc(user.uid, title, progressSeconds, durationSeconds, episodeLabel);
+        const knownExists = watchHistory.some((w) => w.titleId === title.id);
+        await upsertWatchHistoryDoc(user.uid, title, progressSeconds, durationSeconds, episodeLabel, knownExists);
         setWatchHistory((prev) => {
           const rest = prev.filter((w) => w.titleId !== title.id);
           return [
@@ -739,7 +748,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         console.warn('Could not save watch progress:', err);
       }
     },
-    [user]
+    [user, watchHistory]
   );
 
   const contextValue = useMemo<PlatformContextValue>(

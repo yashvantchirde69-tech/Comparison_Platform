@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronRight } from 'lucide-react';
+import { useNearViewport } from '../hooks/useNearViewport';
 
 export const RevealOnScroll: React.FC<{
   children: React.ReactNode;
@@ -7,34 +8,10 @@ export const RevealOnScroll: React.FC<{
   delayMs?: number;
   variant?: 'fade-up' | 'fade' | 'slide-left';
 }> = ({ children, className = '', delayMs = 0, variant = 'fade-up' }) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(() => {
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return true;
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    if (visible) return;
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [visible]);
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [ref, visible] = useNearViewport<HTMLDivElement>('0px 0px -20px 0px', 0.04, prefersReduced);
 
   const hiddenClass =
     variant === 'fade'
@@ -46,8 +23,8 @@ export const RevealOnScroll: React.FC<{
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${Math.min(delayMs, 240)}ms` }}
-      className={`transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      style={delayMs > 0 ? { transitionDelay: `${Math.min(delayMs, 240)}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         visible ? 'opacity-100 translate-y-0 translate-x-0' : hiddenClass
       } ${className}`}
     >

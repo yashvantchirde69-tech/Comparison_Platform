@@ -6,16 +6,9 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { CompareBar } from './components/CompareBar';
-import { AuthModal } from './components/AuthModal';
-import { ItemDetailModal } from './components/ItemDetailModal';
-import { OttDetailModal } from './components/OttDetailModal';
-import { VideoPlayerModal } from './components/VideoPlayerModal';
 import { BackToTopButton } from './components/MotionPrimitives';
 import { BrandedLoader } from './components/BrandedLoader';
 import { HomePage } from './pages/HomePage';
-import { AboutPage } from './pages/AboutPage';
-import { ContactPage } from './pages/ContactPage';
-import { NotFoundPage } from './pages/NotFoundPage';
 
 const ComparePage = lazy(() =>
   import('./pages/ComparePage').then((m) => ({ default: m.ComparePage }))
@@ -25,6 +18,12 @@ const EntertainmentPage = lazy(() =>
 );
 const SearchPage = lazy(() =>
   import('./pages/SearchPage').then((m) => ({ default: m.SearchPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
 const AccountPage = lazy(() =>
   import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
@@ -38,9 +37,25 @@ const PrivacyPolicyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('./pages/TermsPage').then((m) => ({ default: m.TermsPage }))
 );
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const ItemDetailModal = lazy(() =>
+  import('./components/ItemDetailModal').then((m) => ({ default: m.ItemDetailModal }))
+);
+const OttDetailModal = lazy(() =>
+  import('./components/OttDetailModal').then((m) => ({ default: m.OttDetailModal }))
+);
+const VideoPlayerModal = lazy(() =>
+  import('./components/VideoPlayerModal').then((m) => ({ default: m.VideoPlayerModal }))
+);
 
 const AppShell: React.FC = () => {
-  const { page, toast } = usePlatform();
+  const { page, toast, authModalOpen, selectedItem, selectedOtt, playingVideo } = usePlatform();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 transition-colors duration-200">
@@ -72,10 +87,13 @@ const AppShell: React.FC = () => {
 
       <CompareBar />
       <BackToTopButton />
-      <AuthModal />
-      <ItemDetailModal />
-      <OttDetailModal />
-      <VideoPlayerModal />
+
+      <Suspense fallback={null}>
+        {authModalOpen && <AuthModal />}
+        {selectedItem && <ItemDetailModal />}
+        {selectedOtt && <OttDetailModal />}
+        {playingVideo && <VideoPlayerModal />}
+      </Suspense>
 
       {toast && (
         <div
