@@ -218,7 +218,7 @@ export const SearchPage: React.FC = () => {
               <div
                 role="listbox"
                 aria-label="Search suggestions"
-                className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-xl overflow-hidden z-30 divide-y divide-[#E2E8F0] dark:divide-slate-800"
+                className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-xl overflow-hidden z-30 divide-y divide-[#E2E8F0] dark:divide-slate-800 animate-dropdown-in"
               >
                 {liveSuggestions.map((s) => (
                   <button
@@ -227,7 +227,7 @@ export const SearchPage: React.FC = () => {
                     role="option"
                     aria-selected="false"
                     onClick={s.onSelect}
-                    className="w-full px-4 py-2.5 text-left flex items-center gap-3 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                    className="group/s w-full px-4 py-2.5 text-left flex items-center gap-3 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                   >
                     <span className="h-7 w-7 rounded-md bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
                       {s.kind === 'category' ? (
@@ -242,7 +242,7 @@ export const SearchPage: React.FC = () => {
                       <p className="text-sm font-medium text-[#0F172A] dark:text-white truncate">{s.label}</p>
                       <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{s.sublabel}</p>
                     </div>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400 group-hover/s:translate-x-0.5 group-hover/s:-translate-y-0.5 group-hover/s:text-[#2563EB] dark:group-hover/s:text-blue-400 transition-transform shrink-0" />
                   </button>
                 ))}
               </div>
@@ -337,7 +337,7 @@ export const SearchPage: React.FC = () => {
 
       {/* Overall Empty State */}
       {q && !hasAnyResults && (
-        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-10 text-center space-y-4 shadow-xs">
+        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-10 text-center space-y-4 shadow-xs animate-fade-up">
           <Search className="h-8 w-8 text-[#CBD5E1] dark:text-slate-600 mx-auto" />
           <div>
             <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
@@ -386,14 +386,18 @@ export const SearchPage: React.FC = () => {
               No products or plans matched your current filters.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div key={`${scope}-${categoryFilter}`} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-tab-in">
               {matchedProducts.map((item) => {
                 const cat = getCategoryBySlug(item.categorySlug);
                 const added = compareIds.includes(item.id);
                 return (
                   <article
                     key={item.id}
-                    className="group bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 rounded-xl p-4 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 shadow-xs hover:shadow-md"
+                    className={`group bg-white dark:bg-slate-900 rounded-xl p-4 flex flex-col justify-between mp-card-interactive border ${
+                      added
+                        ? 'border-[#2563EB]/55 dark:border-blue-500/60 ring-1 ring-[#2563EB]/20'
+                        : 'border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45'
+                    }`}
                   >
                     <div>
                       <button
@@ -416,7 +420,7 @@ export const SearchPage: React.FC = () => {
                         className="text-left text-base font-semibold text-[#0F172A] dark:text-slate-100 hover:text-[#2563EB] dark:hover:text-blue-400 mt-2 cursor-pointer flex items-center gap-1"
                       >
                         <span className="line-clamp-1">{item.title}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                        <ArrowUpRight className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
                       </button>
                       <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
                         {item.summary}
@@ -429,13 +433,13 @@ export const SearchPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => toggleCompare(item.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold mp-btn-press cursor-pointer ${
                           added
                             ? 'bg-[#DBEAFE] dark:bg-blue-900/50 text-[#1D4ED8] dark:text-blue-300'
                             : 'bg-[#F8FAFC] dark:bg-slate-800 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/40 text-[#0F172A] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700'
                         }`}
                       >
-                        <Scale className="h-3.5 w-3.5" />
+                        <Scale className={`h-3.5 w-3.5 ${added ? 'animate-bookmark-pop' : ''}`} />
                         <span>{added ? 'Added' : 'Compare'}</span>
                       </button>
                     </div>
@@ -457,7 +461,7 @@ export const SearchPage: React.FC = () => {
               No movies or web series matched “{globalQuery}”.
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            <div key={`ott-${scope}`} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 animate-tab-in">
               {matchedOtt.map((t) => (
                 <PosterCard
                   key={t.id}

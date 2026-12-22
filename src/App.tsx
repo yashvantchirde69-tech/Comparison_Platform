@@ -80,9 +80,10 @@ const AppShell: React.FC = () => {
 
       {toast && (
         <div
+          key={toast}
           role="status"
           aria-live="polite"
-          className="fixed top-20 right-4 z-[70] bg-[#172554] dark:bg-slate-800 border border-white/10 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg max-w-xs animate-fade-up"
+          className="fixed top-20 right-4 z-[70] bg-[#172554] dark:bg-slate-800 border border-white/10 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-xl max-w-xs animate-toast-in"
         >
           {toast}
         </div>

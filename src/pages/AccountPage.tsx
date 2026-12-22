@@ -272,30 +272,23 @@ export const AccountPage: React.FC = () => {
 
       {/* Summary Activity Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <p className="text-xs text-[#64748B] dark:text-slate-400">Saved Comparisons</p>
-          <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white mt-1">
-            <AnimatedCounter value={savedComparisons.length} />
-          </p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <p className="text-xs text-[#64748B] dark:text-slate-400">Favourite Products</p>
-          <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white mt-1">
-            <AnimatedCounter value={favourites.length} />
-          </p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <p className="text-xs text-[#64748B] dark:text-slate-400">OTT Watchlist</p>
-          <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white mt-1">
-            <AnimatedCounter value={watchlist.length} />
-          </p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <p className="text-xs text-[#64748B] dark:text-slate-400">Continue Watching</p>
-          <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white mt-1">
-            <AnimatedCounter value={watchHistory.length} />
-          </p>
-        </div>
+        {[
+          { label: 'Saved Comparisons', value: savedComparisons.length },
+          { label: 'Favourite Products', value: favourites.length },
+          { label: 'OTT Watchlist', value: watchlist.length },
+          { label: 'Continue Watching', value: watchHistory.length },
+        ].map((kpi, idx) => (
+          <div
+            key={kpi.label}
+            style={{ animationDelay: `${idx * 45}ms` }}
+            className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 shadow-xs mp-card-interactive animate-fade-up"
+          >
+            <p className="text-xs text-[#64748B] dark:text-slate-400">{kpi.label}</p>
+            <p className="font-mono text-2xl font-bold text-[#0F172A] dark:text-white mt-1">
+              <AnimatedCounter value={kpi.value} />
+            </p>
+          </div>
+        ))}
       </div>
 
       {/* Quick Shortcuts Bar */}
@@ -383,7 +376,7 @@ export const AccountPage: React.FC = () => {
           </nav>
         </aside>
 
-        <section className="flex-1 min-w-0 w-full">
+        <section key={tab} className="flex-1 min-w-0 w-full animate-tab-in">
           {tab === 'comparisons' && (
             <div className="space-y-4">
               <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">Saved Comparisons</h2>
@@ -400,7 +393,7 @@ export const AccountPage: React.FC = () => {
                     return (
                       <div
                         key={cmp.id}
-                        className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/40 dark:hover:border-blue-500/40 rounded-xl p-5 flex flex-col justify-between gap-4 shadow-xs transition-colors"
+                        className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/40 dark:hover:border-blue-500/40 rounded-xl p-5 flex flex-col justify-between gap-4 mp-card-interactive"
                       >
                         <div>
                           <p className="text-xs text-[#64748B] dark:text-slate-400">{cat.name}</p>

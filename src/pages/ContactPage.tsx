@@ -168,9 +168,9 @@ export const ContactPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+            className="group inline-flex items-center gap-2 px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg mp-btn-press shadow-xs cursor-pointer disabled:opacity-60"
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             <span>{busy ? 'Submitting...' : 'Submit Enquiry'}</span>
           </button>
         </form>

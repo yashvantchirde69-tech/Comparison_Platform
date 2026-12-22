@@ -55,7 +55,7 @@ export const AboutPage: React.FC = () => {
           const Icon = pillar.icon;
           return (
             <RevealOnScroll key={pillar.title} delayMs={idx * 60}>
-              <div className="h-full bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 shadow-xs hover:border-[#2563EB]/40 dark:hover:border-blue-500/40 transition-colors">
+              <div className="h-full bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 shadow-xs hover:border-[#2563EB]/40 dark:hover:border-blue-500/40 mp-card-interactive">
                 <div className="h-10 w-10 rounded-lg bg-[#DBEAFE] dark:bg-blue-900/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-4">
                   <Icon className="h-5 w-5" />
                 </div>
@@ -145,10 +145,10 @@ export const AboutPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('contact')}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer"
+            className="group inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg whitespace-nowrap mp-btn-press shadow-xs cursor-pointer"
           >
             <span>Contact Us</span>
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>
       </RevealOnScroll>

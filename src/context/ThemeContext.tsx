@@ -22,8 +22,23 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return 'light';
   });
 
+  const mountedRef = React.useRef(false);
+  const transitionTimerRef = React.useRef<number | null>(null);
+
   useEffect(() => {
     const root = document.documentElement;
+    if (mountedRef.current) {
+      root.classList.add('theme-transitioning');
+      if (transitionTimerRef.current) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+      transitionTimerRef.current = window.setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+      }, 280);
+    } else {
+      mountedRef.current = true;
+    }
+
     if (theme === 'dark') {
       root.classList.add('dark');
     } else {
@@ -38,6 +53,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       // Ignore storage quota or private-browsing errors
     }
+
+    return () => {
+      if (transitionTimerRef.current) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
   }, [theme]);
 
   const toggleTheme = () => setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'));

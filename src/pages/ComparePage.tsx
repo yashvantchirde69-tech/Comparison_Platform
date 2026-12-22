@@ -683,14 +683,18 @@ export const ComparePage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div key={activeCategory} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-tab-in">
           {filteredItems.map((item) => {
             const inCompare = compareIds.includes(item.id);
             const isFav = favourites.some((f) => f.itemId === item.id);
             return (
               <article
                 key={item.id}
-                className="group bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between hover:border-[#2563EB]/45 dark:hover:border-blue-500/50 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
+                className={`group bg-white dark:bg-slate-900 rounded-xl p-5 flex flex-col justify-between mp-card-interactive border ${
+                  inCompare
+                    ? 'border-[#2563EB]/60 dark:border-blue-500/60 ring-1 ring-[#2563EB]/20'
+                    : 'border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/50'
+                }`}
               >
                 <div>
                   <button
@@ -719,13 +723,13 @@ export const ComparePage: React.FC = () => {
                       type="button"
                       onClick={() => void toggleFavourite(item)}
                       aria-label={isFav ? `Remove ${item.title} from favourites` : `Favourite ${item.title}`}
-                      className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                      className={`p-1.5 rounded-lg border mp-btn-press cursor-pointer shrink-0 ${
                         isFav
                           ? 'border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/50 text-[#DC2626] dark:text-red-400'
-                          : 'border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-400 hover:text-[#DC2626]'
+                          : 'border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-400 hover:text-[#DC2626] hover:border-[#FECACA]'
                       }`}
                     >
-                      <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
+                      <Heart key={isFav ? 'fav-on' : 'fav-off'} className={`h-4 w-4 ${isFav ? 'fill-current animate-heart-pop' : ''}`} />
                     </button>
                   </div>
 
@@ -750,19 +754,19 @@ export const ComparePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => toggleCompare(item.id)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold mp-btn-press cursor-pointer ${
                       inCompare
                         ? 'bg-[#DBEAFE] dark:bg-blue-950 text-[#1D4ED8] dark:text-blue-300'
-                        : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                        : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-xs'
                     }`}
                   >
-                    <Scale className="h-3.5 w-3.5" />
+                    <Scale className={`h-3.5 w-3.5 ${inCompare ? 'animate-bookmark-pop' : ''}`} />
                     <span>{inCompare ? 'Selected' : 'Compare'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => openItemDetail(item)}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-100 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 cursor-pointer"
+                    className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-100 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 mp-btn-press cursor-pointer"
                   >
                     Details
                   </button>

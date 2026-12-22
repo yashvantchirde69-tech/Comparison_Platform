@@ -103,7 +103,7 @@ export const OttDetailModal: React.FC = () => {
                       canResume ? history.progressSeconds : 0
                     );
                   }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-all active:scale-[0.98] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg mp-btn-press shadow-xs cursor-pointer"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>
@@ -114,9 +114,13 @@ export const OttDetailModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void toggleWatchlist(selectedOtt)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-sm font-medium rounded-lg border border-white/20 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-sm font-medium rounded-lg border border-white/20 mp-btn-press cursor-pointer"
               >
-                {isSaved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                {isSaved ? (
+                  <Check key="ott-wl-on" className="h-4 w-4 animate-bookmark-pop" />
+                ) : (
+                  <Bookmark key="ott-wl-off" className="h-4 w-4" />
+                )}
                 <span>{isSaved ? 'In Watchlist' : 'Add to Watchlist'}</span>
               </button>
             </div>

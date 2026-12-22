@@ -29,7 +29,7 @@ export const CompareBar: React.FC = () => {
           {selected.map((item) => (
             <div
               key={item.id}
-              className="flex items-center gap-2 bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg px-2 py-1 text-xs shrink-0 max-w-[205px]"
+              className="flex items-center gap-2 bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg px-2 py-1 text-xs shrink-0 max-w-[205px] animate-tab-in"
             >
               <BrandMark name={item.brandOrProvider} size="xs" />
               <span className="truncate font-medium text-[#0F172A] dark:text-slate-100">{item.title}</span>
@@ -40,7 +40,7 @@ export const CompareBar: React.FC = () => {
                 type="button"
                 onClick={() => removeCompare(item.id)}
                 aria-label={`Remove ${item.title}`}
-                className="text-[#64748B] dark:text-slate-400 hover:text-[#DC2626] cursor-pointer"
+                className="text-[#64748B] dark:text-slate-400 hover:text-[#DC2626] transition-colors cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -52,7 +52,7 @@ export const CompareBar: React.FC = () => {
           <button
             type="button"
             onClick={clearCompare}
-            className="px-3 py-1.5 text-xs font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white mp-btn-press cursor-pointer whitespace-nowrap"
           >
             Clear
           </button>
@@ -66,10 +66,10 @@ export const CompareBar: React.FC = () => {
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            className="group inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg mp-btn-press shadow-xs whitespace-nowrap cursor-pointer"
           >
             <span>Compare Now</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>
       </div>

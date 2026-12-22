@@ -5,11 +5,18 @@ export const RevealOnScroll: React.FC<{
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
-}> = ({ children, className = '', delayMs = 0 }) => {
+  variant?: 'fade-up' | 'fade' | 'slide-left';
+}> = ({ children, className = '', delayMs = 0, variant = 'fade-up' }) => {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return true;
+    }
+    return false;
+  });
 
   useEffect(() => {
+    if (visible) return;
     const el = ref.current;
     if (!el) return;
     if (typeof IntersectionObserver === 'undefined') {
@@ -23,18 +30,25 @@ export const RevealOnScroll: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [visible]);
+
+  const hiddenClass =
+    variant === 'fade'
+      ? 'opacity-0'
+      : variant === 'slide-left'
+      ? 'opacity-0 translate-x-3'
+      : 'opacity-0 translate-y-3';
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-500 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+      style={{ transitionDelay: `${Math.min(delayMs, 240)}ms` }}
+      className={`transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        visible ? 'opacity-100 translate-y-0 translate-x-0' : hiddenClass
       } ${className}`}
     >
       {children}

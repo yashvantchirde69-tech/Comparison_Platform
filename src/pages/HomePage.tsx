@@ -168,6 +168,7 @@ export const HomePage: React.FC = () => {
       {/* Hero Section with Subtle Animated Architectural Background */}
       <section className="relative overflow-hidden bg-white dark:bg-slate-900 border-b border-[#E2E8F0] dark:border-slate-800 transition-colors">
         <div aria-hidden="true" className="absolute inset-0 hero-grid-bg opacity-70 pointer-events-none" />
+        <div aria-hidden="true" className="absolute inset-0 hero-gradient-aura pointer-events-none" />
         <div
           aria-hidden="true"
           className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#DBEAFE]/55 dark:bg-blue-900/20 blur-3xl animate-float-slow pointer-events-none"
@@ -179,18 +180,29 @@ export const HomePage: React.FC = () => {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-18">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center animate-fade-up">
-              <p className="text-sm font-medium text-[#2563EB] dark:text-blue-400 mb-3">
+            <div className="lg:col-span-6 flex flex-col justify-center">
+              <p className="text-sm font-medium text-[#2563EB] dark:text-blue-400 mb-3 animate-fade-up">
                 {siteSettings.siteName} · {siteSettings.tagline}
               </p>
-              <h1 className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold tracking-tight text-[#0F172A] dark:text-white leading-[1.08]">
+              <h1
+                className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold tracking-tight text-[#0F172A] dark:text-white leading-[1.08] animate-fade-up"
+                style={{ animationDelay: '50ms' }}
+              >
                 Compare Smarter. Choose Better.
               </h1>
-              <p className="text-base text-[#64748B] dark:text-slate-300 mt-4 leading-relaxed max-w-xl">
+              <p
+                className="text-base text-[#64748B] dark:text-slate-300 mt-4 leading-relaxed max-w-xl animate-fade-up"
+                style={{ animationDelay: '100ms' }}
+              >
                 Evaluate smartphones, mobile recharge plans, broadband, OTT subscriptions, laptops, credit cards, insurance, and home appliances alongside curated movies and web series — all in INR (₹).
               </p>
 
-              <form ref={heroSearchRef} onSubmit={handleHeroSearch} className="mt-7 relative flex flex-col sm:flex-row gap-2.5 max-w-xl z-20">
+              <form
+                ref={heroSearchRef}
+                onSubmit={handleHeroSearch}
+                className="mt-7 relative flex flex-col sm:flex-row gap-2.5 max-w-xl z-20 animate-fade-up"
+                style={{ animationDelay: '150ms' }}
+              >
                 <div className="relative flex-1">
                   <Search className="h-4 w-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
@@ -203,7 +215,7 @@ export const HomePage: React.FC = () => {
                     }}
                     placeholder="Search phones, Jio/Airtel plans, laptops, movies..."
                     aria-label="Search MyPlatform"
-                    className="w-full pl-10 pr-9 py-3 text-sm bg-[#F8FAFC] dark:bg-slate-800 text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] focus:bg-white dark:focus:bg-slate-800 transition-colors"
+                    className="w-full pl-10 pr-9 py-3 text-sm bg-[#F8FAFC] dark:bg-slate-800 text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs focus:shadow-sm"
                   />
                   {heroSearch && (
                     <button
@@ -223,7 +235,7 @@ export const HomePage: React.FC = () => {
                     <div
                       role="listbox"
                       aria-label="Search suggestions"
-                      className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-xl overflow-hidden divide-y divide-[#E2E8F0] dark:divide-slate-800"
+                      className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-xl overflow-hidden divide-y divide-[#E2E8F0] dark:divide-slate-800 animate-dropdown-in"
                     >
                       {heroSuggestions.map((s) => (
                         <button
@@ -232,7 +244,7 @@ export const HomePage: React.FC = () => {
                           role="option"
                           aria-selected="false"
                           onClick={s.action}
-                          className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                          className="group/s w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                         >
                           <span className="h-6 w-6 rounded-md bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
                             {s.kind === 'category' ? (
@@ -247,7 +259,7 @@ export const HomePage: React.FC = () => {
                             <p className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{s.label}</p>
                             <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{s.sub}</p>
                           </div>
-                          <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400 group-hover/s:translate-x-0.5 group-hover/s:-translate-y-0.5 group-hover/s:text-[#2563EB] dark:group-hover/s:text-blue-400 transition-transform shrink-0" />
                         </button>
                       ))}
                     </div>
@@ -255,33 +267,36 @@ export const HomePage: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="px-5 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-5 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg mp-btn-press shadow-xs hover:shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Search
                 </button>
               </form>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div
+                className="mt-6 flex flex-wrap items-center gap-3 animate-fade-up"
+                style={{ animationDelay: '200ms' }}
+              >
                 <button
                   type="button"
                   onClick={() => navigate('compare', { category: 'smartphones' })}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#172554] dark:bg-white hover:bg-[#1E3A8A] dark:hover:bg-slate-100 text-white dark:text-[#0F172A] text-sm font-semibold rounded-lg transition-all active:scale-[0.98] cursor-pointer"
+                  className="group inline-flex items-center gap-2 px-5 py-2.5 bg-[#172554] dark:bg-white hover:bg-[#1E3A8A] dark:hover:bg-slate-100 text-white dark:text-[#0F172A] text-sm font-semibold rounded-lg mp-btn-press shadow-xs hover:shadow-md cursor-pointer"
                 >
                   <span>Explore Comparisons</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('entertainment')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-slate-700 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 text-sm font-semibold rounded-lg transition-all active:scale-[0.98] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-slate-700 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 text-sm font-semibold rounded-lg mp-btn-press cursor-pointer"
                 >
                   <span>Explore Entertainment</span>
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '90ms' }}>
-              <div className="group h-full min-h-[280px] rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-800 shadow-sm">
+            <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '120ms' }}>
+              <div className="group h-full min-h-[280px] rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-800 shadow-sm hover:shadow-md transition-shadow duration-300">
                 <img
                   src={HERO_IMAGE}
                   alt="Smartphone, laptop, tablet, and wireless headphones arranged on a minimalist stone surface"
@@ -329,7 +344,7 @@ export const HomePage: React.FC = () => {
       {/* Dual Product Architecture: ComparePlan + OTT */}
       <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-7 flex flex-col justify-between hover:border-[#2563EB]/45 transition-all hover:shadow-md">
+          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-7 flex flex-col justify-between hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 mp-card-interactive">
             <div>
               <div className="h-11 w-11 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-4">
                 <Scale className="h-5 w-5" />
@@ -343,14 +358,14 @@ export const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('compare', { category: 'smartphones' })}
-              className="mt-6 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+              className="group mt-6 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
             >
               <span>Open ComparePlan</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
 
-          <div className="relative overflow-hidden bg-[#172554] text-white border border-[#1E3A8A] rounded-xl p-7 flex flex-col justify-between hover:border-[#2563EB] transition-all hover:shadow-md">
+          <div className="relative overflow-hidden bg-[#172554] text-white border border-[#1E3A8A] rounded-xl p-7 flex flex-col justify-between hover:border-[#2563EB] mp-card-interactive">
             <img
               src={PRODUCT_IMAGES.cinemaBanner}
               alt=""
@@ -376,10 +391,10 @@ export const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('entertainment')}
-              className="relative z-10 mt-6 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#93C5FD] hover:underline cursor-pointer"
+              className="group relative z-10 mt-6 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#93C5FD] hover:underline cursor-pointer"
             >
               <span>Browse OTT Hub</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </div>
@@ -457,17 +472,18 @@ export const HomePage: React.FC = () => {
                 key={cat.slug}
                 type="button"
                 onClick={() => navigate('compare', { category: cat.slug })}
-                className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 dark:hover:border-blue-500/50 rounded-xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer flex flex-col justify-between"
+                className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 dark:hover:border-blue-500/50 rounded-xl p-5 mp-card-interactive cursor-pointer flex flex-col justify-between"
               >
                 <div>
-                  <div className="h-10 w-10 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-3.5 group-hover:bg-[#2563EB] group-hover:text-white transition-colors">
+                  <div className="h-10 w-10 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-3.5 group-hover:bg-[#2563EB] group-hover:text-white transition-all duration-200 group-hover:scale-105">
                     <CategoryIcon name={cat.iconName} className="h-5 w-5" />
                   </div>
                   <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">{cat.name}</h3>
                   <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{cat.description}</p>
                 </div>
-                <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-4 font-mono tabular-nums">
-                  {count} {count === 1 ? 'listing' : 'listings'} →
+                <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-4 font-mono tabular-nums inline-flex items-center gap-1">
+                  <span>{count} {count === 1 ? 'listing' : 'listings'}</span>
+                  <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
                 </p>
               </button>
             );
@@ -489,7 +505,7 @@ export const HomePage: React.FC = () => {
               key={b.name}
               type="button"
               onClick={() => navigate('compare', { category: b.category, brand: b.name })}
-              className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 rounded-xl p-3.5 flex flex-col items-center justify-center gap-2 text-center transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer"
+              className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 rounded-xl p-3.5 flex flex-col items-center justify-center gap-2 text-center mp-card-interactive cursor-pointer"
             >
               <BrandMark name={b.name} size="md" />
               <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-100 truncate max-w-full">
@@ -804,10 +820,10 @@ const SectionHeader: React.FC<{
     <button
       type="button"
       onClick={onAction}
-      className="text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+      className="group text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
     >
       <span>{actionLabel}</span>
-      <ArrowRight className="h-4 w-4" />
+      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
     </button>
   </div>
 );
@@ -819,7 +835,13 @@ const CatalogPreviewCard: React.FC<{
   onCompare: () => void;
   onOpen: () => void;
 }> = ({ item, meta, inCompare, onCompare, onOpen }) => (
-  <article className="group bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between hover:border-[#2563EB]/45 dark:hover:border-blue-500/50 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+  <article
+    className={`group bg-white dark:bg-slate-900 rounded-xl p-4 flex flex-col justify-between mp-card-interactive border ${
+      inCompare
+        ? 'border-[#2563EB]/55 dark:border-blue-500/60 ring-1 ring-[#2563EB]/20'
+        : 'border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/50'
+    }`}
+  >
     <div>
       <button
         type="button"
@@ -849,13 +871,13 @@ const CatalogPreviewCard: React.FC<{
       <button
         type="button"
         onClick={onCompare}
-        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold mp-btn-press cursor-pointer whitespace-nowrap ${
           inCompare
             ? 'bg-[#DBEAFE] dark:bg-blue-950 text-[#2563EB] dark:text-blue-300'
             : 'bg-[#F8FAFC] dark:bg-slate-800 hover:bg-[#DBEAFE] dark:hover:bg-blue-950/60 text-[#0F172A] dark:text-slate-100 hover:text-[#2563EB] dark:hover:text-blue-300'
         }`}
       >
-        {inCompare ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Scale className="h-3.5 w-3.5" />}
+        {inCompare ? <CheckCircle2 className="h-3.5 w-3.5 animate-bookmark-pop" /> : <Scale className="h-3.5 w-3.5" />}
         <span>{inCompare ? 'Added' : 'Compare'}</span>
       </button>
     </div>

@@ -176,7 +176,7 @@ export const EntertainmentPage: React.FC = () => {
                         : undefined;
                     startPlayback(titleObj, epMatch?.videoUrl || titleObj.videoUrl, entry.episodeLabel, entry.progressSeconds);
                   }}
-                  className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 rounded-xl p-4 cursor-pointer transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 rounded-xl p-4 cursor-pointer mp-card-interactive disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <p className="text-xs text-[#64748B] dark:text-slate-400">{entry.episodeLabel || (entry.type === 'series' ? 'Web Series' : 'Movie')}</p>
                   <p className="text-sm font-semibold text-[#0F172A] dark:text-white truncate mt-0.5">{entry.title}</p>
@@ -203,7 +203,7 @@ export const EntertainmentPage: React.FC = () => {
                 type="button"
                 onClick={() => scrollCarousel('left')}
                 aria-label="Scroll left"
-                className="h-9 w-9 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-white hover:border-[#2563EB] flex items-center justify-center cursor-pointer"
+                className="h-9 w-9 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-white hover:border-[#2563EB] flex items-center justify-center mp-btn-press cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -211,7 +211,7 @@ export const EntertainmentPage: React.FC = () => {
                 type="button"
                 onClick={() => scrollCarousel('right')}
                 aria-label="Scroll right"
-                className="h-9 w-9 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-white hover:border-[#2563EB] flex items-center justify-center cursor-pointer"
+                className="h-9 w-9 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-white hover:border-[#2563EB] flex items-center justify-center mp-btn-press cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -336,7 +336,7 @@ export const EntertainmentPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+          <div key={`${typeFilter}-${genreFilter}`} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 animate-tab-in">
             {filtered.map((title) => (
               <PosterCard
                 key={title.id}

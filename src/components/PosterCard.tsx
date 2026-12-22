@@ -41,7 +41,7 @@ export const PosterCard: React.FC<{
           onSelect(title);
         }
       }}
-      className="group relative rounded-xl overflow-hidden bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700/80 shadow-xs hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+      className="group relative rounded-xl overflow-hidden bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700/80 mp-card-interactive cursor-pointer flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
       onClick={() => onSelect(title)}
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden">
@@ -51,7 +51,7 @@ export const PosterCard: React.FC<{
             alt={title.title}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+            className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
             loading="lazy"
             decoding="async"
           />
@@ -77,9 +77,13 @@ export const PosterCard: React.FC<{
               onToggleWatchlist(title);
             }}
             aria-label={inWatchlist ? `Remove ${title.title} from watchlist` : `Add ${title.title} to watchlist`}
-            className="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-xs text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-xs text-white flex items-center justify-center mp-btn-press cursor-pointer"
           >
-            {inWatchlist ? <Check className="h-3.5 w-3.5 text-[#60A5FA]" /> : <Bookmark className="h-3.5 w-3.5" />}
+            {inWatchlist ? (
+              <Check key="wl-on" className="h-3.5 w-3.5 text-[#60A5FA] animate-bookmark-pop" />
+            ) : (
+              <Bookmark key="wl-off" className="h-3.5 w-3.5" />
+            )}
           </button>
         )}
 
@@ -100,7 +104,7 @@ export const PosterCard: React.FC<{
                   onPlay(title);
                 }}
                 aria-label={`Play ${title.title}`}
-                className="h-8 w-8 rounded-full bg-white text-[#172554] hover:bg-[#2563EB] hover:text-white flex items-center justify-center transition-colors duration-200 shrink-0 cursor-pointer shadow-sm"
+                className="h-8 w-8 rounded-full bg-white text-[#172554] hover:bg-[#2563EB] hover:text-white hover:scale-105 flex items-center justify-center mp-btn-press shrink-0 cursor-pointer shadow-sm"
               >
                 <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
               </button>

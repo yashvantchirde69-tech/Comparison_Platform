@@ -115,25 +115,25 @@ export const ItemDetailModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleCompare(selectedItem.id)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold mp-btn-press cursor-pointer ${
                     inCompare
                       ? 'bg-[#DBEAFE] dark:bg-blue-950 text-[#2563EB] dark:text-blue-300'
-                      : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                      : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-xs'
                   }`}
                 >
-                  <Scale className="h-4 w-4" />
+                  <Scale className={`h-4 w-4 ${inCompare ? 'animate-bookmark-pop' : ''}`} />
                   <span>{inCompare ? 'Added to Compare' : 'Add to Compare'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void toggleFavourite(selectedItem)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium border mp-btn-press cursor-pointer ${
                     isFav
                       ? 'border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/50 text-[#DC2626] dark:text-red-400'
                       : 'border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-slate-100 hover:bg-[#F8FAFC] dark:hover:bg-slate-700'
                   }`}
                 >
-                  <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
+                  <Heart key={isFav ? 'modal-fav-on' : 'modal-fav-off'} className={`h-4 w-4 ${isFav ? 'fill-current animate-heart-pop' : ''}`} />
                   <span>{isFav ? 'Favourited' : 'Favourite'}</span>
                 </button>
                 {extUrl && (
