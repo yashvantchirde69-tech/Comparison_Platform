@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
-import { CATEGORIES, getCategoryBySlug } from '../data/categories';
+import { CATEGORY_SECTIONS, CATEGORIES, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
 import { HERO_IMAGE } from '../data/demoCatalog';
 import { formatINR } from '../lib/formatters';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -24,12 +24,12 @@ import { ProductVisual } from '../components/ProductVisual';
 import { BrandMark, POPULAR_BRANDS } from '../components/BrandMark';
 import { AnimatedCounter, RevealOnScroll, SkeletonCard } from '../components/MotionPrimitives';
 import { PRODUCT_IMAGES } from '../data/productAssets';
-import type { CatalogItem } from '../types';
+import type { CatalogItem, CategorySection } from '../types';
 
 const FAQS = [
   {
     q: 'Do I need an account to compare plans and products?',
-    a: 'No. Visitors can browse all 12 comparison categories, apply filters, compare up to four items side by side, and preview OTT listings freely. Sign in only when you want to save comparisons, favourites, watchlists, or continue-watching history.',
+    a: `No. Visitors can browse all ${CATEGORIES.length} comparison categories, apply filters, compare up to four items side by side, and preview OTT listings freely. Sign in only when you want to save comparisons, favourites, watchlists, or continue-watching history.`,
   },
   {
     q: 'Are the pre-loaded prices, insurance policies, and credit cards live quotes?',
@@ -67,6 +67,8 @@ export const HomePage: React.FC = () => {
   const [heroSearch, setHeroSearch] = useState('');
   const [heroSuggestOpen, setHeroSuggestOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeSection, setActiveSection] = useState<'all' | CategorySection>('all');
+  const [showAllCats, setShowAllCats] = useState(false);
   const heroSearchRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -94,7 +96,8 @@ export const HomePage: React.FC = () => {
 
     const results: { key: string; kind: 'category' | 'product' | 'ott'; label: string; sub: string; action: () => void }[] = [];
     for (const cat of CATEGORIES) {
-      if (matchesAll(`${cat.name} ${cat.shortName} ${cat.slug}`.toLowerCase())) {
+      const catHay = `${cat.name} ${cat.shortName} ${cat.slug} ${cat.section} ${(cat.keywords || []).join(' ')}`.toLowerCase();
+      if (matchesAll(catHay)) {
         results.push({
           key: `hc-${cat.slug}`,
           kind: 'category',
@@ -107,7 +110,7 @@ export const HomePage: React.FC = () => {
           },
         });
       }
-      if (results.length >= 2) break;
+      if (results.length >= 3) break;
     }
     for (const item of catalogItems) {
       const cat = getCategoryBySlug(item.categorySlug);
@@ -416,7 +419,7 @@ export const HomePage: React.FC = () => {
               {
                 step: '01',
                 title: 'Choose a Category or Search',
-                desc: 'Browse 12 comparison categories or run a smart global search across products, telecom plans, subscriptions, movies, and series.',
+                desc: `Browse ${CATEGORIES.length} comparison categories or run a smart global search across products, telecom plans, subscriptions, finance, education, travel, movies, and series.`,
               },
               {
                 step: '02',
@@ -447,11 +450,13 @@ export const HomePage: React.FC = () => {
 
       {/* Featured Comparison Categories */}
       <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white">Featured Comparison Categories</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white">
+              Comparison Categories ({CATEGORIES.length})
+            </h2>
             <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1.5">
-              One reusable engine tailored with category-specific specifications and filters.
+              One reusable engine tailored with category-specific specifications, keywords, and filters across 5 sections.
             </p>
           </div>
           <button
@@ -464,31 +469,80 @@ export const HomePage: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {CATEGORIES.map((cat) => {
-            const count = catalogItems.filter((i) => i.categorySlug === cat.slug).length;
+        {/* Section Filter Tabs */}
+        <div className="flex flex-wrap gap-2 mb-6">
+          {CATEGORY_SECTIONS.map((sec) => {
+            const secCount = getCategoriesBySection(sec.id).length;
+            const active = activeSection === sec.id;
             return (
               <button
-                key={cat.slug}
+                key={sec.id}
                 type="button"
-                onClick={() => navigate('compare', { category: cat.slug })}
-                className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 dark:hover:border-blue-500/50 rounded-xl p-5 mp-card-interactive cursor-pointer flex flex-col justify-between"
+                onClick={() => {
+                  setActiveSection(sec.id);
+                  if (sec.id !== 'all') setShowAllCats(false);
+                }}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xs'
+                    : 'bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-800 text-[#475569] dark:text-slate-300 hover:border-[#2563EB]/45 hover:text-[#0F172A] dark:hover:text-white'
+                }`}
               >
-                <div>
-                  <div className="h-10 w-10 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-3.5 group-hover:bg-[#2563EB] group-hover:text-white transition-all duration-200 group-hover:scale-105">
-                    <CategoryIcon name={cat.iconName} className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">{cat.name}</h3>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{cat.description}</p>
-                </div>
-                <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-4 font-mono tabular-nums inline-flex items-center gap-1">
-                  <span>{count} {count === 1 ? 'listing' : 'listings'}</span>
-                  <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-                </p>
+                {sec.id === 'all' ? `All (${secCount})` : `${sec.shortLabel} (${secCount})`}
               </button>
             );
           })}
         </div>
+
+        {(() => {
+          const sectionCats = getCategoriesBySection(activeSection);
+          const displayedCats =
+            activeSection === 'all' && !showAllCats ? sectionCats.slice(0, 12) : sectionCats;
+          return (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {displayedCats.map((cat) => {
+                  const count = catalogItems.filter((i) => i.categorySlug === cat.slug).length;
+                  return (
+                    <button
+                      key={cat.slug}
+                      type="button"
+                      onClick={() => navigate('compare', { category: cat.slug })}
+                      className="group text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/50 dark:hover:border-blue-500/50 rounded-xl p-5 mp-card-interactive cursor-pointer flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="h-10 w-10 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-3.5 group-hover:bg-[#2563EB] group-hover:text-white transition-all duration-200 group-hover:scale-105">
+                          <CategoryIcon name={cat.iconName} className="h-5 w-5" />
+                        </div>
+                        <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">{cat.name}</h3>
+                        <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{cat.description}</p>
+                      </div>
+                      <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-4 font-mono tabular-nums inline-flex items-center gap-1">
+                        <span>
+                          {count > 0 ? `${count} ${count === 1 ? 'listing' : 'listings'}` : 'Ready · Schema active'}
+                        </span>
+                        <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeSection === 'all' && sectionCats.length > 12 && (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCats((prev) => !prev)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 hover:border-[#2563EB]/50 text-[#0F172A] dark:text-white text-sm font-semibold rounded-lg mp-btn-press shadow-xs cursor-pointer"
+                  >
+                    <span>{showAllCats ? 'Show Featured 12 Categories' : `Show All ${sectionCats.length} Categories`}</span>
+                    {showAllCats ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </button>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </RevealOnScroll>
 
       {/* Popular Brands & Telecom Operators */}
@@ -781,7 +835,7 @@ export const HomePage: React.FC = () => {
           <div className="relative z-10 max-w-xl">
             <h2 className="text-2xl sm:text-3xl font-bold leading-tight">Ready to compare your next upgrade?</h2>
             <p className="text-sm text-blue-100/90 mt-2 leading-relaxed">
-              Launch side-by-side matrices across all 12 categories or build your personal OTT watchlist with free Firebase sync.
+              Launch side-by-side matrices across all {CATEGORIES.length} categories or build your personal OTT watchlist with free Firebase sync.
             </p>
           </div>
           <div className="relative z-10 flex flex-wrap gap-3 shrink-0">

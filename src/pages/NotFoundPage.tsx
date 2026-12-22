@@ -25,7 +25,7 @@ export const NotFoundPage: React.FC = () => {
             We couldn’t find that page
           </h1>
           <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
-            The link you opened may be outdated, moved, or mistyped. Head back to MyPlatform to compare 12 categories or explore OTT entertainment.
+            The link you opened may be outdated, moved, or mistyped. Head back to MyPlatform to compare 50 categories or explore OTT entertainment.
           </p>
         </div>
 

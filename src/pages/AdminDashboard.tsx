@@ -31,7 +31,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
 import { useTheme } from '../context/ThemeContext';
-import { CATEGORIES, getCategoryBySlug } from '../data/categories';
+import { CATEGORIES, CATEGORY_SECTIONS, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
 import { formatINR, formatRelativeTime, exportToCsv, toTimestampMillis } from '../lib/formatters';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { sanitizeUrl, catalogItemSchema, ottTitleSchema, providerSchema, siteSettingsSchema } from '../lib/validation';
@@ -171,10 +171,12 @@ export const AdminDashboard: React.FC = () => {
   }, [user, isAdmin, loadAdminData]);
 
   const chartData = useMemo(() => {
-    return CATEGORIES.map((c) => ({
+    const allCounts = CATEGORIES.map((c) => ({
       name: c.shortName,
       count: items.filter((i) => i.categorySlug === c.slug).length,
     }));
+    const populated = allCounts.filter((c) => c.count > 0);
+    return populated.length > 0 ? populated : allCounts.slice(0, 12);
   }, [items]);
 
   const ottGenreData = useMemo(() => {
@@ -609,7 +611,7 @@ export const AdminDashboard: React.FC = () => {
                     Catalog Distribution by Category
                   </h2>
                   <p className="text-xs text-[#64748B] dark:text-slate-400 mb-6">
-                    Live count of documents stored in Cloud Firestore across all 12 comparison categories.
+                    Live count of documents stored in Cloud Firestore ({chartData.filter((d) => d.count > 0).length} populated of {CATEGORIES.length} configured categories).
                   </p>
                   <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -816,6 +818,86 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
+              <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
+                      Category Architecture Directory ({CATEGORIES.length} Categories)
+                    </h3>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                      Every category uses a dedicated spec schema. Click + Add on any category to publish a verified listing directly.
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  {CATEGORY_SECTIONS.filter((s) => s.id !== 'all').map((sec) => {
+                    const secCats = getCategoriesBySection(sec.id);
+                    return (
+                      <div key={sec.id} className="space-y-2">
+                        <p className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                          {sec.label} ({secCats.length})
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+                          {secCats.map((cat) => {
+                            const count = items.filter((i) => i.categorySlug === cat.slug).length;
+                            return (
+                              <div
+                                key={cat.slug}
+                                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700/70"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-[#0F172A] dark:text-slate-100 truncate">
+                                    {cat.name}
+                                  </p>
+                                  <p className="text-[11px] font-mono text-[#64748B] dark:text-slate-400 tabular-nums">
+                                    {count} {count === 1 ? 'listing' : 'listings'}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingItem({
+                                      isNew: true,
+                                      item: {
+                                        id: '',
+                                        categorySlug: cat.slug,
+                                        title: '',
+                                        brandOrProvider: '',
+                                        priceInr: 0,
+                                        priceUnit: '',
+                                        billingPeriod: 'One-time',
+                                        summary: '',
+                                        pros: [],
+                                        cons: [],
+                                        specs: {},
+                                        tags: [],
+                                        sourceName: '',
+                                        lastVerifiedDate: new Date().toISOString().slice(0, 10),
+                                        applicableLocation: 'Pan India',
+                                        verificationStatus: 'pending',
+                                        isDemo: false,
+                                        isPublished: true,
+                                        popularity: 50,
+                                        imageUrl: '',
+                                        createdBy: user.uid,
+                                      },
+                                    });
+                                    setTab('catalog');
+                                  }}
+                                  className="px-2 py-1 text-[11px] font-semibold text-[#2563EB] dark:text-blue-400 hover:bg-[#DBEAFE] dark:hover:bg-blue-950/70 rounded cursor-pointer shrink-0"
+                                >
+                                  + Add
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="bg-[#F8FAFC] dark:bg-slate-900/60 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
                 <span className="font-semibold text-[#0F172A] dark:text-slate-200">Search & Category View Analytics: </span>
                 Cross-user search-query logging and real-time clickstream view counters are intentionally not written on every visitor interaction so MyPlatform stays within the Firebase free Starter Tier write quota. All KPIs above reflect genuine Firestore records only.
@@ -833,9 +915,13 @@ export const AdminDashboard: React.FC = () => {
                     aria-label="Filter listings by category"
                     className="px-3 py-2 text-xs bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg"
                   >
-                    <option value="all">All 12 Categories</option>
-                    {CATEGORIES.map((c) => (
-                      <option key={c.slug} value={c.slug}>{c.name}</option>
+                    <option value="all">All {CATEGORIES.length} Categories</option>
+                    {CATEGORY_SECTIONS.filter((s) => s.id !== 'all').map((sec) => (
+                      <optgroup key={sec.id} label={sec.label}>
+                        {getCategoriesBySection(sec.id).map((c) => (
+                          <option key={c.slug} value={c.slug}>{c.name}</option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                   <input
@@ -1515,8 +1601,20 @@ const CatalogEditorModal: React.FC<{
         onSubmit={async (e) => {
           e.preventDefault();
           setFormError('');
+          const allowedKeys = new Set(cat.specFields.map((f) => f.key));
+          const cleanSpecs: Record<string, string | number | boolean> = {};
+          for (const [k, v] of Object.entries(draft.specs || {})) {
+            if (isNew && !allowedKeys.has(k)) continue;
+            if (typeof v === 'string') {
+              const trimmed = v.trim();
+              if (trimmed !== '') cleanSpecs[k] = trimmed;
+            } else if (v !== undefined && v !== null) {
+              cleanSpecs[k] = v;
+            }
+          }
           const candidate = {
             ...draft,
+            specs: cleanSpecs,
             pros: prosText.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
             cons: consText.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
           };
@@ -1557,11 +1655,22 @@ const CatalogEditorModal: React.FC<{
             <select
               id={categorySelectId}
               value={draft.categorySlug}
-              onChange={(e) => setDraft({ ...draft, categorySlug: e.target.value as CategorySlug })}
+              onChange={(e) => {
+                const nextSlug = e.target.value as CategorySlug;
+                setDraft({
+                  ...draft,
+                  categorySlug: nextSlug,
+                  specs: isNew ? {} : draft.specs,
+                });
+              }}
               className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg"
             >
-              {CATEGORIES.map((c) => (
-                <option key={c.slug} value={c.slug}>{c.name}</option>
+              {CATEGORY_SECTIONS.filter((s) => s.id !== 'all').map((sec) => (
+                <optgroup key={sec.id} label={sec.label}>
+                  {getCategoriesBySection(sec.id).map((c) => (
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>

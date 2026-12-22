@@ -136,6 +136,7 @@ export const ContactPage: React.FC = () => {
               className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] dark:focus:border-blue-500"
             >
               <option value="Data Correction">Data Correction / Verification</option>
+              <option value="Submit Listing">Submit Official Listing</option>
               <option value="Business Demo">Business / Enterprise Demo</option>
               <option value="Partnership">Provider Partnership</option>
               <option value="OTT Feedback">OTT Feedback</option>

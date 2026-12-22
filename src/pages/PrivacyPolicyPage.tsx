@@ -61,7 +61,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           {
             icon: ShieldCheck,
             title: 'No Account Required',
-            body: 'You can browse all 12 comparison categories, search listings, and explore OTT previews without signing in.',
+            body: 'You can browse all 50 comparison categories, search listings, and explore OTT previews without signing in.',
           },
           {
             icon: Lock,

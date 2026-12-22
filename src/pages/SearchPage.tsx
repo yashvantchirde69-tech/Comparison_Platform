@@ -10,7 +10,7 @@ import {
   Package,
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
-import { CATEGORIES, getCategoryBySlug } from '../data/categories';
+import { CATEGORIES, CATEGORY_SECTIONS, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
 import { formatINR } from '../lib/formatters';
 import { PosterCard } from '../components/PosterCard';
 import { BrandMark } from '../components/BrandMark';
@@ -69,11 +69,20 @@ export const SearchPage: React.FC = () => {
 
   const matchedCategories = useMemo(() => {
     if (tokens.length === 0) return [];
-    return CATEGORIES.filter((cat) => {
-      const hay = `${cat.name} ${cat.shortName} ${cat.description} ${cat.slug}`.toLowerCase();
-      return matchesAllTokens(hay, tokens);
-    });
-  }, [tokens]);
+    const scored = CATEGORIES.map((cat) => {
+      const hay = `${cat.name} ${cat.shortName} ${cat.description} ${cat.slug} ${cat.section} ${(cat.keywords || []).join(' ')}`.toLowerCase();
+      if (!matchesAllTokens(hay, tokens)) return null;
+      const nameL = cat.name.toLowerCase();
+      const shortL = cat.shortName.toLowerCase();
+      let score = 10;
+      if (nameL === q || shortL === q || cat.slug === q) score = 100;
+      else if (nameL.startsWith(q) || shortL.startsWith(q)) score = 75;
+      else if (nameL.includes(q) || shortL.includes(q)) score = 55;
+      else if ((cat.keywords || []).some((k) => k.toLowerCase().includes(q))) score = 40;
+      return { cat, score };
+    }).filter((x): x is { cat: typeof CATEGORIES[number]; score: number } => Boolean(x));
+    return scored.sort((a, b) => b.score - a.score || a.cat.sortOrder - b.cat.sortOrder).map((x) => x.cat);
+  }, [tokens, q]);
 
   const matchedProducts = useMemo(() => {
     if (scope === 'ott') return [];
@@ -81,12 +90,21 @@ export const SearchPage: React.FC = () => {
       ? catalogItems
       : catalogItems.filter((i) => i.categorySlug === categoryFilter);
     if (tokens.length === 0) return pool.slice(0, 12);
-    return pool.filter((item) => {
+    const scored = pool.map((item) => {
       const cat = getCategoryBySlug(item.categorySlug);
-      const hay = `${item.title} ${item.brandOrProvider} ${cat.name} ${item.categorySlug} ${item.summary} ${item.tags.join(' ')} ${Object.values(item.specs).join(' ')}`.toLowerCase();
-      return matchesAllTokens(hay, tokens);
-    });
-  }, [catalogItems, tokens, scope, categoryFilter]);
+      const hay = `${item.title} ${item.brandOrProvider} ${cat.name} ${cat.shortName} ${item.categorySlug} ${cat.section} ${(cat.keywords || []).join(' ')} ${item.summary} ${item.tags.join(' ')} ${Object.values(item.specs).join(' ')}`.toLowerCase();
+      if (!matchesAllTokens(hay, tokens)) return null;
+      const titleL = item.title.toLowerCase();
+      const brandL = item.brandOrProvider.toLowerCase();
+      let score = 10;
+      if (titleL.startsWith(q)) score = 90;
+      else if (titleL.includes(q)) score = 70;
+      else if (brandL.includes(q)) score = 55;
+      else if (cat.name.toLowerCase().includes(q) || cat.shortName.toLowerCase().includes(q)) score = 40;
+      return { item, score };
+    }).filter((x): x is { item: typeof catalogItems[number]; score: number } => Boolean(x));
+    return scored.sort((a, b) => b.score - a.score || b.item.popularity - a.item.popularity).map((x) => x.item);
+  }, [catalogItems, tokens, q, scope, categoryFilter]);
 
   const matchedOtt = useMemo(() => {
     if (scope === 'products') return [];
@@ -162,7 +180,8 @@ export const SearchPage: React.FC = () => {
     setSuggestOpen(false);
   };
 
-  const hasAnyResults = matchedProducts.length > 0 || matchedOtt.length > 0;
+  const hasAnyResults =
+    matchedProducts.length > 0 || matchedOtt.length > 0 || (scope !== 'ott' && matchedCategories.length > 0);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
@@ -181,7 +200,7 @@ export const SearchPage: React.FC = () => {
           Search MyPlatform
         </h1>
         <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1">
-          Instant keyword matching across all 12 comparison categories, telecom plans, OTT subscriptions, movies, and web series.
+          Instant keyword matching across all {CATEGORIES.length} comparison categories, telecom plans, finance, education, travel, OTT subscriptions, movies, and web series.
         </p>
       </div>
 
@@ -198,7 +217,7 @@ export const SearchPage: React.FC = () => {
                 setGlobalQuery(e.target.value);
                 setSuggestOpen(e.target.value.trim().length > 0);
               }}
-              placeholder="Try: Jio 5G, Apple, 100 Mbps, Netflix, HDFC, Hindi thriller..."
+              placeholder="Try: Jio Prepaid, Electric Cars, Term Insurance, Web Hosting, Netflix, Hindi..."
               aria-label="Global search"
               className="w-full pl-10 pr-10 py-2.5 text-sm bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] dark:focus:border-blue-500"
             />
@@ -256,9 +275,13 @@ export const SearchPage: React.FC = () => {
               aria-label="Filter by comparison category"
               className="px-3 py-2.5 text-xs font-medium bg-white dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB]"
             >
-              <option value="all">All 12 Categories</option>
-              {CATEGORIES.map((c) => (
-                <option key={c.slug} value={c.slug}>{c.name}</option>
+              <option value="all">All {CATEGORIES.length} Categories</option>
+              {CATEGORY_SECTIONS.filter((s) => s.id !== 'all').map((sec) => (
+                <optgroup key={sec.id} label={sec.label}>
+                  {getCategoriesBySection(sec.id).map((c) => (
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           )}
@@ -319,19 +342,50 @@ export const SearchPage: React.FC = () => {
 
       {/* Matching Categories Quick Jump */}
       {q && matchedCategories.length > 0 && scope !== 'ott' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[#64748B] dark:text-slate-400">Matching categories:</span>
-          {matchedCategories.map((cat) => (
-            <button
-              key={cat.slug}
-              type="button"
-              onClick={() => navigate('compare', { category: cat.slug })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300 text-xs font-semibold hover:bg-[#DBEAFE] dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
-            >
-              <span>{cat.name}</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </button>
-          ))}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-[#64748B] dark:text-slate-400">Matching categories:</span>
+            {matchedCategories.map((cat) => (
+              <button
+                key={cat.slug}
+                type="button"
+                onClick={() => navigate('compare', { category: cat.slug })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300 text-xs font-semibold hover:bg-[#DBEAFE] dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+              >
+                <span>{cat.name}</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
+
+          {matchedProducts.length === 0 && (
+            <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-6 text-center space-y-3 shadow-xs">
+              <p className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                {matchedCategories.length === 1
+                  ? `${matchedCategories[0].name} is ready — no verified listings published yet`
+                  : `${matchedCategories.length} matching categories are ready — no verified listings published yet`}
+              </p>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
+                These categories already have full specification schemas in ComparePlan. Click a category above to inspect its comparison fields or submit an official listing without fabricated placeholder data.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('compare', { category: matchedCategories[0].slug })}
+                  className="px-4 py-2 text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg cursor-pointer"
+                >
+                  Open {matchedCategories[0].shortName}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('contact')}
+                  className="px-4 py-2 text-xs font-medium border border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                >
+                  Submit Official Listing
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

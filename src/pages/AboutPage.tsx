@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShieldCheck, Database, Scale, Film, ArrowRight } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
+import { CATEGORIES } from '../data/categories';
 import { Breadcrumbs, RevealOnScroll } from '../components/MotionPrimitives';
 
 export const AboutPage: React.FC = () => {
@@ -46,7 +47,7 @@ export const AboutPage: React.FC = () => {
           One Platform. Everything Compared.
         </h1>
         <p className="text-base text-[#64748B] dark:text-slate-400 mt-3 leading-relaxed">
-          MyPlatform brings together a structured 12-category comparison engine and an authorized OTT entertainment discovery hub for Indian consumers in one calm, transparent workspace.
+          MyPlatform brings together a structured {CATEGORIES.length}-category comparison engine and an authorized OTT entertainment discovery hub for Indian consumers in one calm, transparent workspace.
         </p>
       </div>
 
@@ -87,8 +88,8 @@ export const AboutPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             {[
               {
-                title: '1. ComparePlan (12 Categories)',
-                desc: 'Filter and compare smartphones, recharge plans, broadband, OTT subscriptions, laptops, credit cards, insurance, and appliances.',
+                title: `1. ComparePlan (${CATEGORIES.length} Categories)`,
+                desc: 'Filter and compare technology, vehicles, telecom, digital software, finance, insurance, education, travel, and lifestyle listings with dedicated schemas.',
                 action: 'Open ComparePlan',
                 onClick: () => navigate('compare', { category: 'smartphones' }),
               },

@@ -27,13 +27,13 @@ export function getRouteSeoMeta(page: AppPage, activeCategory?: CategorySlug): R
       return {
         title: `Smart Global Search – Plans, Products & OTT | ${SITE_NAME}`,
         description:
-          'Search across all 12 comparison categories, telecom plans, broadband tiers, OTT subscriptions, movies, and web series from one unified bar.',
+          'Search across all 50 comparison categories, telecom plans, broadband tiers, finance, education, travel, OTT subscriptions, movies, and web series from one unified bar.',
       };
     case 'about':
       return {
         title: `About ${SITE_NAME} – Transparent Comparison Engine`,
         description:
-          'Learn how MyPlatform unifies 12 comparison categories and authorized OTT discovery on transparent, honest data standards for India.',
+          'Learn how MyPlatform unifies 50 comparison categories and authorized OTT discovery on transparent, honest data standards for India.',
       };
     case 'contact':
       return {
@@ -69,7 +69,7 @@ export function getRouteSeoMeta(page: AppPage, activeCategory?: CategorySlug): R
       return {
         title: `Page Not Found | ${SITE_NAME}`,
         description:
-          'The requested page could not be found. Return to MyPlatform to compare 12 categories or explore OTT entertainment.',
+          'The requested page could not be found. Return to MyPlatform to compare 50 categories or explore OTT entertainment.',
       };
     case 'home':
     default:

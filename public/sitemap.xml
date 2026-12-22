@@ -13,6 +13,44 @@
   <url><loc>/?page=compare&amp;category=audio</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>/?page=compare&amp;category=credit-cards</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>/?page=compare&amp;category=home-appliances</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=cars</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=bikes</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=electric-cars</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=electric-scooters</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=televisions</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=computer-monitors</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=cameras</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=printers-scanners</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=gaming-consoles</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=gaming-accessories</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=computer-accessories</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=wifi-routers</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=networking-equipment</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=cloud-storage</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=web-hosting</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=domain-registration</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=cybersecurity-software</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=productivity-software</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=design-software</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=bank-accounts</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=fixed-deposits</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=personal-loans</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=home-loans</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=term-life-insurance</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=car-insurance</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=travel-insurance</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=mutual-funds</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=stockbrokers-trading</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=digital-payment-apps</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=online-learning-platforms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=online-courses</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=professional-certifications</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=colleges-universities</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=coaching-test-prep</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=flight-booking</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=hotels</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>/?page=compare&amp;category=travel-packages</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>/?page=compare&amp;category=gym-fitness-memberships</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>/?page=entertainment</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>/?page=search</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>/?page=about</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>

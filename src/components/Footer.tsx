@@ -92,6 +92,15 @@ export const Footer: React.FC = () => {
                   </button>
                 </li>
               ))}
+              <li className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('compare', { category: 'smartphones' })}
+                  className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  Browse all {CATEGORIES.length} categories →
+                </button>
+              </li>
             </ul>
           </div>
 

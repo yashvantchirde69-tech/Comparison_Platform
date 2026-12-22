@@ -1,6 +1,14 @@
 export type CategoryGroup = 'devices' | 'telecom' | 'finance' | 'home';
 
+export type CategorySection =
+  | 'tech'
+  | 'telecom-digital'
+  | 'finance'
+  | 'education'
+  | 'travel-lifestyle';
+
 export type CategorySlug =
+  // Existing 12 categories (preserved)
   | 'smartphones'
   | 'mobile-recharge'
   | 'ott-subscriptions'
@@ -12,7 +20,50 @@ export type CategorySlug =
   | 'smartwatches'
   | 'audio'
   | 'credit-cards'
-  | 'home-appliances';
+  | 'home-appliances'
+  // Technology & Electronics (13–25)
+  | 'cars'
+  | 'bikes'
+  | 'electric-cars'
+  | 'electric-scooters'
+  | 'televisions'
+  | 'computer-monitors'
+  | 'cameras'
+  | 'printers-scanners'
+  | 'gaming-consoles'
+  | 'gaming-accessories'
+  | 'computer-accessories'
+  | 'wifi-routers'
+  | 'networking-equipment'
+  // Telecom & Digital Services (26–31)
+  | 'cloud-storage'
+  | 'web-hosting'
+  | 'domain-registration'
+  | 'cybersecurity-software'
+  | 'productivity-software'
+  | 'design-software'
+  // Finance & Insurance (32–41)
+  | 'bank-accounts'
+  | 'fixed-deposits'
+  | 'personal-loans'
+  | 'home-loans'
+  | 'term-life-insurance'
+  | 'car-insurance'
+  | 'travel-insurance'
+  | 'mutual-funds'
+  | 'stockbrokers-trading'
+  | 'digital-payment-apps'
+  // Education & Career (42–46)
+  | 'online-learning-platforms'
+  | 'online-courses'
+  | 'professional-certifications'
+  | 'colleges-universities'
+  | 'coaching-test-prep'
+  // Travel & Lifestyle (47–50)
+  | 'flight-booking'
+  | 'hotels'
+  | 'travel-packages'
+  | 'gym-fitness-memberships';
 
 export interface SpecFieldDef {
   key: string;
@@ -27,12 +78,16 @@ export interface CategoryDef {
   slug: CategorySlug;
   name: string;
   shortName: string;
+  /** Firestore-compatible group matching firestore.rules enum */
   group: CategoryGroup;
+  /** UI discovery section for organizing all 50 categories */
+  section: CategorySection;
   description: string;
   iconName: string;
   sortOrder: number;
   isActive: boolean;
   disclaimer?: string;
+  keywords?: string[];
   specFields: SpecFieldDef[];
 }
 

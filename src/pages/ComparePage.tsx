@@ -12,14 +12,16 @@ import {
   Trash2,
   ArrowRight,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
-import { CATEGORIES, CATEGORY_GROUPS, getCategoryBySlug } from '../data/categories';
+import { CATEGORIES, CATEGORY_SECTIONS, getCategoriesBySection, getCategoryBySlug } from '../data/categories';
 import { formatINR, formatSpecValue } from '../lib/formatters';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ProductVisual } from '../components/ProductVisual';
 import { BrandMark } from '../components/BrandMark';
 import { Breadcrumbs, SkeletonCard } from '../components/MotionPrimitives';
+import type { CategorySection, CategorySlug } from '../types';
 
 export const ComparePage: React.FC = () => {
   const {
@@ -45,7 +47,8 @@ export const ComparePage: React.FC = () => {
     showToast,
   } = usePlatform();
 
-  const [groupFilter, setGroupFilter] = useState<string>('all');
+  const { isAdmin } = useAuth();
+  const [sectionFilter, setSectionFilter] = useState<'all' | CategorySection>('all');
   const [searchText, setSearchText] = useState('');
   const [brandFilter, setBrandFilter] = useState('all');
   const [attrFilterKey, setAttrFilterKey] = useState('');
@@ -65,10 +68,10 @@ export const ComparePage: React.FC = () => {
 
   const category = getCategoryBySlug(activeCategory);
 
-  const visibleCategories = useMemo(() => {
-    if (groupFilter === 'all') return CATEGORIES;
-    return CATEGORIES.filter((c) => c.group === groupFilter);
-  }, [groupFilter]);
+  const visibleCategories = useMemo(
+    () => getCategoriesBySection(sectionFilter),
+    [sectionFilter]
+  );
 
   const categoryItems = useMemo(
     () => catalogItems.filter((item) => item.categorySlug === activeCategory),
@@ -151,8 +154,12 @@ export const ComparePage: React.FC = () => {
     return winner.id;
   }, [comparedItems]);
 
-  const handleCategorySwitch = (slug: typeof activeCategory) => {
+  const handleCategorySwitch = (slug: typeof activeCategory, syncSection = false) => {
     setActiveCategory(slug);
+    if (syncSection) {
+      const nextSec = getCategoryBySlug(slug).section;
+      setSectionFilter((prev) => (prev === 'all' || prev === nextSec ? prev : nextSec));
+    }
     setBrandFilter('all');
     setAttrFilterKey('');
     setAttrFilterValue('all');
@@ -208,33 +215,53 @@ export const ComparePage: React.FC = () => {
         ]}
       />
 
-      {/* Header & Group Switcher */}
+      {/* Header & Section Switcher */}
       <div className="space-y-4">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mb-1">ComparePlan Engine · 12 Categories</p>
+            <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mb-1">
+              ComparePlan Engine · {CATEGORIES.length} Categories
+            </p>
             <h1 className="text-3xl sm:text-4xl font-bold text-[#0F172A] dark:text-white">{category.name}</h1>
             <p className="text-sm text-[#64748B] dark:text-slate-400 mt-1.5 max-w-2xl">{category.description}</p>
           </div>
-          <div className="flex flex-wrap gap-1 p-1 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg self-start">
-            {CATEGORY_GROUPS.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => setGroupFilter(g.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                  groupFilter === g.id
-                    ? 'bg-[#2563EB] text-white'
-                    : 'text-[#64748B] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
-                }`}
-              >
-                {g.label}
-              </button>
-            ))}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 self-start xl:self-end w-full xl:w-auto">
+            <select
+              value={activeCategory}
+              onChange={(e) => handleCategorySwitch(e.target.value as CategorySlug, true)}
+              aria-label="Quick jump to any comparison category"
+              className="px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB] w-full sm:w-56 shrink-0"
+            >
+              {CATEGORY_SECTIONS.filter((s) => s.id !== 'all').map((sec) => (
+                <optgroup key={sec.id} label={sec.label}>
+                  {getCategoriesBySection(sec.id).map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <div className="flex flex-wrap gap-1 p-1 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg">
+              {CATEGORY_SECTIONS.map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setSectionFilter(sec.id)}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    sectionFilter === sec.id
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-[#64748B] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
+                  }`}
+                >
+                  {sec.shortLabel}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Horizontal 12-Category Bar */}
+        {/* Horizontal Category Bar (filtered by selected section) */}
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-subtle">
           {visibleCategories.map((cat) => {
             const active = cat.slug === activeCategory;
@@ -301,6 +328,7 @@ export const ComparePage: React.FC = () => {
       )}
 
       {/* Side-by-Side Comparison Matrix */}
+      {(catalogLoading || categoryItems.length > 0) && (
       <section id="comparison-matrix" className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
         <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
@@ -504,6 +532,7 @@ export const ComparePage: React.FC = () => {
           </div>
         )}
       </section>
+      )}
 
       {/* Saved Comparisons Quick Access Strip */}
       {savedComparisons.length > 0 && (
@@ -572,6 +601,7 @@ export const ComparePage: React.FC = () => {
       )}
 
       {/* Filters Toolbar */}
+      {(catalogLoading || categoryItems.length > 0) && (
       <section className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           <div className="relative lg:col-span-2">
@@ -664,11 +694,66 @@ export const ComparePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* Product / Plan Cards */}
       {catalogLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3, 4, 5, 6].map((n) => <SkeletonCard key={n} className="h-80" />)}
+        </div>
+      ) : categoryItems.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-8 sm:p-12 text-center space-y-5">
+          <div className="h-12 w-12 rounded-xl bg-[#EFF6FF] dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mx-auto">
+            <CategoryIcon name={category.iconName} className="h-6 w-6" />
+          </div>
+          <div className="max-w-xl mx-auto space-y-2">
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
+              No verified {category.name.toLowerCase()} listings published yet
+            </h2>
+            <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
+              This category is fully integrated into ComparePlan, Global Search, and the Admin Console. To keep MyPlatform accurate and transparent, placeholder prices, interest rates, or unverified offers are never fabricated.
+            </p>
+          </div>
+          <div className="max-w-2xl mx-auto bg-[#F8FAFC] dark:bg-slate-800/50 border border-[#E2E8F0] dark:border-slate-700/70 rounded-xl p-4 text-left space-y-2.5">
+            <p className="text-xs font-semibold text-[#0F172A] dark:text-slate-200">
+              Configured Side-by-Side Specification Schema ({category.specFields.length} fields)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {category.specFields.map((field) => (
+                <span
+                  key={field.key}
+                  className="px-2.5 py-1 text-xs font-medium bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#334155] dark:text-slate-200 rounded-md"
+                >
+                  {field.label}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate('admin')}
+                className="px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-lg cursor-pointer"
+              >
+                Add Listing in Admin Console
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('contact')}
+              className="px-4 py-2 bg-[#172554] dark:bg-white hover:bg-[#1E3A8A] dark:hover:bg-slate-100 text-white dark:text-[#0F172A] text-sm font-semibold rounded-lg cursor-pointer"
+            >
+              Submit Official Listing
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCategorySwitch('smartphones')}
+              className="px-4 py-2 border border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 text-sm font-medium rounded-lg cursor-pointer"
+            >
+              Explore Smartphones
+            </button>
+          </div>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-12 text-center">
