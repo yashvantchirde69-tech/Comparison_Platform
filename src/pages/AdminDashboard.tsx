@@ -34,7 +34,7 @@ import { useTheme } from '../context/ThemeContext';
 import { CATEGORIES, getCategoryBySlug } from '../data/categories';
 import { formatINR, formatRelativeTime, exportToCsv, toTimestampMillis } from '../lib/formatters';
 import { getFriendlyErrorMessage } from '../lib/firestoreErrors';
-import { sanitizeUrl, catalogItemSchema, ottTitleSchema } from '../lib/validation';
+import { sanitizeUrl, catalogItemSchema, ottTitleSchema, providerSchema, siteSettingsSchema } from '../lib/validation';
 import { BrandMark } from '../components/BrandMark';
 import { AnimatedCounter, Breadcrumbs } from '../components/MotionPrimitives';
 import {
@@ -1282,28 +1282,21 @@ export const AdminDashboard: React.FC = () => {
               onSubmit={async (e) => {
                 e.preventDefault();
                 setError('');
-                if (!settingsDraft.siteName.trim() || settingsDraft.siteName.trim().length < 2) {
-                  setError('Site Name must be at least 2 characters.');
-                  return;
-                }
-                if (!settingsDraft.supportEmail.includes('@')) {
-                  setError('Please enter a valid support email address.');
-                  return;
-                }
-                if (!settingsDraft.currency.trim()) {
-                  setError('Currency code is required.');
+                const parsed = siteSettingsSchema.safeParse({
+                  siteName: settingsDraft.siteName,
+                  tagline: settingsDraft.tagline,
+                  supportEmail: settingsDraft.supportEmail,
+                  currency: settingsDraft.currency,
+                  demoNotice: settingsDraft.demoNotice || '',
+                  insuranceDisclaimer: settingsDraft.insuranceDisclaimer || '',
+                  creditCardDisclaimer: settingsDraft.creditCardDisclaimer || '',
+                });
+                if (!parsed.success) {
+                  setError(parsed.error.issues[0]?.message || 'Please check your settings values.');
                   return;
                 }
                 try {
-                  await saveSiteSettings({
-                    siteName: settingsDraft.siteName.trim(),
-                    tagline: settingsDraft.tagline.trim(),
-                    supportEmail: settingsDraft.supportEmail.trim(),
-                    currency: settingsDraft.currency.trim().slice(0, 12),
-                    demoNotice: (settingsDraft.demoNotice || '').trim(),
-                    insuranceDisclaimer: (settingsDraft.insuranceDisclaimer || '').trim(),
-                    creditCardDisclaimer: (settingsDraft.creditCardDisclaimer || '').trim(),
-                  });
+                  await saveSiteSettings(parsed.data);
                   showToast('Website settings saved to Firestore.');
                   await refreshCatalog();
                 } catch (err) {
@@ -1680,18 +1673,26 @@ const ProviderEditorModal: React.FC<{
         onSubmit={async (e) => {
           e.preventDefault();
           setFormError('');
-          if (!draft.name.trim()) {
-            setFormError('Provider name is required.');
-            return;
-          }
-          if (draft.websiteUrl?.trim() && !sanitizeUrl(draft.websiteUrl)) {
-            setFormError('Website URL must start with https:// or http://.');
+          const parsed = providerSchema.safeParse({
+            name: draft.name,
+            providerType: draft.providerType,
+            websiteUrl: draft.websiteUrl?.trim() ? draft.websiteUrl.trim() : '',
+            isActive: draft.isActive,
+          });
+          if (!parsed.success) {
+            setFormError(parsed.error.issues[0]?.message || 'Please check the provider details.');
             return;
           }
           setSaving(true);
           try {
             await onSave(
-              { ...draft, name: draft.name.trim(), websiteUrl: sanitizeUrl(draft.websiteUrl) },
+              {
+                ...draft,
+                name: parsed.data.name,
+                providerType: parsed.data.providerType,
+                websiteUrl: sanitizeUrl(parsed.data.websiteUrl),
+                isActive: parsed.data.isActive,
+              },
               isNew
             );
           } catch (err) {

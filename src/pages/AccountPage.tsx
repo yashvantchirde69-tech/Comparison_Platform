@@ -371,7 +371,7 @@ export const AccountPage: React.FC = () => {
                   {typeof item.count === 'number' && (
                     <span
                       className={`font-mono text-[11px] tabular-nums ${
-                        active ? 'text-[#1D4ED8] dark:text-blue-300' : 'text-[#94A3B8] dark:text-slate-500'
+                        active ? 'text-[#1D4ED8] dark:text-blue-300' : 'text-[#64748B] dark:text-slate-400'
                       }`}
                     >
                       {item.count}
@@ -529,10 +529,11 @@ export const AccountPage: React.FC = () => {
                         <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
                           <button
                             type="button"
+                            disabled={!fullTitle}
                             onClick={() => fullTitle && openOttDetail(fullTitle)}
-                            className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
                           >
-                            Open Title
+                            {fullTitle ? 'Open Title' : 'Unavailable'}
                           </button>
                           <button
                             type="button"
@@ -628,8 +629,9 @@ export const AccountPage: React.FC = () => {
                         <button
                           key={rv.itemId}
                           type="button"
+                          disabled={!fullItem}
                           onClick={() => fullItem && openItemDetail(fullItem)}
-                          className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 rounded-xl p-5 shadow-xs transition-all cursor-pointer"
+                          className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 rounded-xl p-5 shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-[#E2E8F0] dark:disabled:hover:border-slate-800"
                         >
                           <div className="flex items-center gap-2 mb-2">
                             <BrandMark name={rv.brandOrProvider} size="xs" />
@@ -664,8 +666,9 @@ export const AccountPage: React.FC = () => {
                         <button
                           key={entry.titleId}
                           type="button"
+                          disabled={!fullTitle}
                           onClick={() => fullTitle && openOttDetail(fullTitle)}
-                          className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 rounded-xl p-5 shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3"
+                          className="text-left bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB]/45 dark:hover:border-blue-500/45 rounded-xl p-5 shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -675,7 +678,7 @@ export const AccountPage: React.FC = () => {
                               {entry.title}
                             </p>
                           </div>
-                          <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">
+                          <span className="text-[11px] font-mono text-[#64748B] dark:text-slate-400 shrink-0">
                             {formatRelativeTime(entry.viewedAt)}
                           </span>
                         </button>
@@ -718,7 +721,7 @@ export const AccountPage: React.FC = () => {
                             <p className="text-sm font-medium text-[#0F172A] dark:text-slate-100 truncate">{ev.detail}</p>
                           )}
                         </div>
-                        <span className="text-[11px] font-mono text-[#94A3B8] dark:text-slate-500 shrink-0">
+                        <span className="text-[11px] font-mono text-[#64748B] dark:text-slate-400 shrink-0">
                           {formatRelativeTime(ev.time)}
                         </span>
                       </div>

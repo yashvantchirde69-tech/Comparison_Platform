@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { PlatformProvider, usePlatform } from './context/PlatformContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -12,14 +12,35 @@ import { OttDetailModal } from './components/OttDetailModal';
 import { VideoPlayerModal } from './components/VideoPlayerModal';
 import { BackToTopButton } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
-import { ComparePage } from './pages/ComparePage';
-import { EntertainmentPage } from './pages/EntertainmentPage';
-import { SearchPage } from './pages/SearchPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
-import { AccountPage } from './pages/AccountPage';
-import { AdminDashboard } from './pages/AdminDashboard';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+const ComparePage = lazy(() =>
+  import('./pages/ComparePage').then((m) => ({ default: m.ComparePage }))
+);
+const EntertainmentPage = lazy(() =>
+  import('./pages/EntertainmentPage').then((m) => ({ default: m.EntertainmentPage }))
+);
+const SearchPage = lazy(() =>
+  import('./pages/SearchPage').then((m) => ({ default: m.SearchPage }))
+);
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const AdminDashboard = lazy(() =>
+  import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+
+const PageFallback: React.FC = () => (
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center gap-3">
+    <div
+      aria-hidden="true"
+      className="h-8 w-8 rounded-full border-2 border-[#E2E8F0] dark:border-slate-700 border-t-[#2563EB] animate-spin"
+    />
+    <p className="text-sm text-[#64748B] dark:text-slate-400">Loading page...</p>
+  </div>
+);
 
 const AppShell: React.FC = () => {
   const { page, toast } = usePlatform();
@@ -35,15 +56,17 @@ const AppShell: React.FC = () => {
       <Header />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <div key={page} className="animate-page-in">
-          {page === 'home' && <HomePage />}
-          {page === 'compare' && <ComparePage />}
-          {page === 'entertainment' && <EntertainmentPage />}
-          {page === 'search' && <SearchPage />}
-          {page === 'about' && <AboutPage />}
-          {page === 'contact' && <ContactPage />}
-          {page === 'account' && <AccountPage />}
-          {page === 'admin' && <AdminDashboard />}
-          {page === 'not-found' && <NotFoundPage />}
+          <Suspense fallback={<PageFallback />}>
+            {page === 'home' && <HomePage />}
+            {page === 'compare' && <ComparePage />}
+            {page === 'entertainment' && <EntertainmentPage />}
+            {page === 'search' && <SearchPage />}
+            {page === 'about' && <AboutPage />}
+            {page === 'contact' && <ContactPage />}
+            {page === 'account' && <AccountPage />}
+            {page === 'admin' && <AdminDashboard />}
+            {page === 'not-found' && <NotFoundPage />}
+          </Suspense>
         </div>
       </main>
       <Footer />

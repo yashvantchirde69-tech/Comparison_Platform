@@ -36,6 +36,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAdmin, setIsAdmin] = useState(false);
 
   const authSeqRef = React.useRef(0);
+  const pendingDisplayNameRef = React.useRef<string>('');
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -69,9 +70,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (snap.exists()) {
           setProfile(snap.data() as UserProfile);
         } else {
+          const resolvedName = (
+            pendingDisplayNameRef.current ||
+            firebaseUser.displayName ||
+            firebaseUser.email?.split('@')[0] ||
+            'Member'
+          ).slice(0, 100);
+          pendingDisplayNameRef.current = '';
           const newProfile = {
             uid: firebaseUser.uid,
-            displayName: (firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Member').slice(0, 100),
+            displayName: resolvedName,
             email: (firebaseUser.email || '').slice(0, 160),
             photoURL: (firebaseUser.photoURL || '').slice(0, 500),
             role: 'user' as const,
@@ -106,9 +114,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signUpEmail = async (name: string, email: string, password: string) => {
-    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-    if (name.trim()) {
-      await firebaseUpdateProfile(cred.user, { displayName: name.trim().slice(0, 100) });
+    const cleanName = name.trim().slice(0, 100);
+    pendingDisplayNameRef.current = cleanName;
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      if (cleanName) {
+        await firebaseUpdateProfile(cred.user, { displayName: cleanName });
+        const userRef = doc(db, 'users', cred.user.uid);
+        try {
+          const snap = await getDoc(userRef);
+          if (snap.exists() && snap.data().displayName !== cleanName) {
+            await updateDoc(userRef, { displayName: cleanName, updatedAt: serverTimestamp() });
+          }
+          setProfile((prev) => (prev && prev.uid === cred.user.uid ? { ...prev, displayName: cleanName } : prev));
+        } catch {
+          // Non-fatal: onAuthStateChanged will hydrate profile
+        }
+      }
+    } finally {
+      pendingDisplayNameRef.current = '';
     }
   };
 

@@ -242,6 +242,10 @@ export async function initializeDemoCatalogInFirestore(adminUid: string, adminEm
   }
 }
 
+function shortRandId(): string {
+  return Math.random().toString(36).slice(2, 8);
+}
+
 export async function recordAdminLog(
   adminUid: string,
   adminEmail: string,
@@ -250,7 +254,7 @@ export async function recordAdminLog(
   targetId: string,
   summary: string
 ): Promise<void> {
-  const id = `log-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+  const id = `log-${Date.now()}-${shortRandId()}`;
   try {
     await setDoc(doc(db, 'adminLogs', id), {
       adminUid,
@@ -296,14 +300,17 @@ export async function upsertCatalogItem(item: CatalogItem, isNew: boolean, admin
       disclaimer: (item.disclaimer ?? '').slice(0, 500),
       imageKey: (item.imageKey ?? '').slice(0, 80),
       imageUrl: (item.imageUrl ?? '').slice(0, 500),
-      createdBy: isNew ? adminUid : item.createdBy || adminUid,
       updatedAt: serverTimestamp(),
     };
     if (isNew) {
-      await setDoc(doc(db, 'catalogItems', id), { ...payload, createdAt: serverTimestamp() });
+      await setDoc(doc(db, 'catalogItems', id), {
+        ...payload,
+        createdBy: adminUid,
+        createdAt: serverTimestamp(),
+      });
       await recordAdminLog(adminUid, adminEmail, 'CREATE_ITEM', 'catalogItems', id, `Created "${item.title}"`);
     } else {
-      await setDoc(doc(db, 'catalogItems', id), { ...payload, createdAt: item.createdAt ?? serverTimestamp() });
+      await updateDoc(doc(db, 'catalogItems', id), payload);
       await recordAdminLog(adminUid, adminEmail, 'UPDATE_ITEM', 'catalogItems', id, `Updated "${item.title}"`);
     }
   } catch (err) {
@@ -347,14 +354,17 @@ export async function upsertOttTitle(entry: OttTitle, isNew: boolean, adminUid: 
       isPopular: Boolean(entry.isPopular),
       isLatest: Boolean(entry.isLatest),
       sourceName: (entry.sourceName ?? 'MyPlatform Demo Library').slice(0, 120),
-      createdBy: isNew ? adminUid : entry.createdBy || adminUid,
       updatedAt: serverTimestamp(),
     };
     if (isNew) {
-      await setDoc(doc(db, 'ottTitles', id), { ...payload, createdAt: serverTimestamp() });
+      await setDoc(doc(db, 'ottTitles', id), {
+        ...payload,
+        createdBy: adminUid,
+        createdAt: serverTimestamp(),
+      });
       await recordAdminLog(adminUid, adminEmail, 'CREATE_OTT', 'ottTitles', id, `Added OTT title "${entry.title}"`);
     } else {
-      await setDoc(doc(db, 'ottTitles', id), { ...payload, createdAt: entry.createdAt ?? serverTimestamp() });
+      await updateDoc(doc(db, 'ottTitles', id), payload);
       await recordAdminLog(adminUid, adminEmail, 'UPDATE_OTT', 'ottTitles', id, `Updated OTT title "${entry.title}"`);
     }
   } catch (err) {
@@ -399,7 +409,7 @@ export async function deleteProvider(id: string, name: string, adminUid: string,
 }
 
 export async function submitEnquiry(data: { name: string; email: string; topic: string; message: string }): Promise<string> {
-  const id = `enq-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+  const id = `enq-${Date.now()}-${shortRandId()}`;
   const path = `enquiries/${id}`;
   try {
     await setDoc(doc(db, 'enquiries', id), {
@@ -484,7 +494,7 @@ export async function fetchUserWorkspace(uid: string): Promise<{
 }
 
 export async function saveComparisonDoc(uid: string, categorySlug: string, title: string, items: CatalogItem[]): Promise<string> {
-  const id = `cmp-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+  const id = `cmp-${Date.now()}-${shortRandId()}`;
   const path = `users/${uid}/savedComparisons/${id}`;
   try {
     await setDoc(doc(db, 'users', uid, 'savedComparisons', id), {

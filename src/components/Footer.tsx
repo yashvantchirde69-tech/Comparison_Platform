@@ -157,7 +157,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-12 pt-6 border-t border-[#E2E8F0] dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#64748B] dark:text-slate-400">
-          <p className="whitespace-nowrap">
+          <p className="sm:whitespace-nowrap">
             © {new Date().getFullYear()} {siteSettings.siteName} · All rights reserved
           </p>
           <p className="max-w-xl leading-relaxed">

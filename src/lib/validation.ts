@@ -1,17 +1,22 @@
 import { z } from 'zod';
 
-const safeUrlSchema = z
-  .string()
-  .max(500)
-  .refine((val) => {
-    if (!val.trim()) return true;
-    try {
-      const parsed = new URL(val);
-      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-    } catch {
-      return val.startsWith('/src/assets/');
-    }
-  }, 'URL must start with https://, http://, or be a local asset path.');
+const makeSafeUrlSchema = (maxLen = 500) =>
+  z
+    .string()
+    .max(maxLen)
+    .refine((val) => {
+      if (!val.trim()) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        return val.startsWith('/src/assets/');
+      }
+    }, 'URL must start with https://, http://, or be a local asset path.');
+
+const safeUrlSchema = makeSafeUrlSchema(500);
+const safeShortUrlSchema = makeSafeUrlSchema(400);
+const safeProviderUrlSchema = makeSafeUrlSchema(300);
 
 export function sanitizeUrl(url?: string | null): string {
   if (!url) return '';
@@ -58,9 +63,9 @@ export const catalogItemSchema = z.object({
   pros: z.array(z.string().trim().max(120)).max(10).default([]),
   cons: z.array(z.string().trim().max(120)).max(10).default([]),
   tags: z.array(z.string().trim().max(40)).max(10).default([]),
-  externalUrl: safeUrlSchema.optional().default(''),
+  externalUrl: safeShortUrlSchema.optional().default(''),
   sourceName: z.string().trim().max(120).optional().default(''),
-  sourceUrl: safeUrlSchema.optional().default(''),
+  sourceUrl: safeShortUrlSchema.optional().default(''),
   lastVerifiedDate: z.string().trim().max(32).optional().default(''),
   applicableLocation: z.string().trim().max(120).optional().default('Pan India'),
   eligibility: z.string().trim().max(240).optional().default(''),
@@ -100,4 +105,21 @@ export const profileSchema = z.object({
   displayName: z.string().trim().min(1).max(100),
   preferredCity: z.string().trim().max(80).optional().default(''),
   preferredLanguage: z.string().trim().max(40).optional().default('English'),
+});
+
+export const providerSchema = z.object({
+  name: z.string().trim().min(2, 'Provider name must be at least 2 characters.').max(80, 'Provider name must be 80 characters or fewer.'),
+  providerType: z.enum(['brand', 'telecom', 'ott', 'insurance', 'bank', 'broadband', 'dth']),
+  websiteUrl: safeProviderUrlSchema.optional().default(''),
+  isActive: z.boolean().default(true),
+});
+
+export const siteSettingsSchema = z.object({
+  siteName: z.string().trim().min(2, 'Site Name must be at least 2 characters.').max(80, 'Site Name must be 80 characters or fewer.'),
+  tagline: z.string().trim().max(160, 'Tagline must be 160 characters or fewer.').default(''),
+  supportEmail: z.string().trim().email('Please enter a valid support email address.').max(160, 'Support email must be 160 characters or fewer.'),
+  currency: z.string().trim().min(1, 'Currency code is required.').max(10, 'Currency code must be 10 characters or fewer.'),
+  demoNotice: z.string().trim().max(400, 'Demo Notice must be 400 characters or fewer.').optional().default(''),
+  insuranceDisclaimer: z.string().trim().max(500, 'Insurance Disclaimer must be 500 characters or fewer.').optional().default(''),
+  creditCardDisclaimer: z.string().trim().max(500, 'Credit Card Disclaimer must be 500 characters or fewer.').optional().default(''),
 });

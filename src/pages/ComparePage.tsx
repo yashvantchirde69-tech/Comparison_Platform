@@ -330,7 +330,7 @@ export const ComparePage: React.FC = () => {
                 <Share2 className="h-3.5 w-3.5" />
                 <span>Share Link</span>
               </button>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto">
                 <input
                   type="text"
                   value={saveLabel}
@@ -338,7 +338,7 @@ export const ComparePage: React.FC = () => {
                   maxLength={140}
                   aria-label="Optional saved comparison title"
                   placeholder="Optional title"
-                  className="w-32 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB]"
+                  className="flex-1 sm:flex-none sm:w-32 min-w-0 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#2563EB]"
                 />
                 <button
                   type="button"
@@ -419,7 +419,7 @@ export const ComparePage: React.FC = () => {
                             type="button"
                             onClick={() => removeCompare(item.id)}
                             aria-label={`Remove ${item.title}`}
-                            className="text-[#94A3B8] hover:text-[#DC2626] p-1 cursor-pointer shrink-0"
+                            className="text-[#64748B] dark:text-slate-400 hover:text-[#DC2626] p-1 cursor-pointer shrink-0"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -646,7 +646,7 @@ export const ComparePage: React.FC = () => {
               step={Math.max(100, Math.round(categoryMaxPrice / 40))}
               value={maxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="w-40 accent-[#2563EB]"
+              className="flex-1 sm:flex-none sm:w-40 min-w-0 accent-[#2563EB]"
             />
           </div>
           <div className="flex items-center gap-4 text-xs">
@@ -693,7 +693,14 @@ export const ComparePage: React.FC = () => {
                 className="group bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between hover:border-[#2563EB]/45 dark:hover:border-blue-500/50 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
               >
                 <div>
-                  <ProductVisual item={item} className="h-40 mb-4" />
+                  <button
+                    type="button"
+                    onClick={() => openItemDetail(item)}
+                    aria-label={`View details for ${item.title}`}
+                    className="block w-full text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                  >
+                    <ProductVisual item={item} className="h-40 mb-4" />
+                  </button>
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -715,7 +722,7 @@ export const ComparePage: React.FC = () => {
                       className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
                         isFav
                           ? 'border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/50 text-[#DC2626] dark:text-red-400'
-                          : 'border-[#E2E8F0] dark:border-slate-700 text-[#94A3B8] hover:text-[#DC2626]'
+                          : 'border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-400 hover:text-[#DC2626]'
                       }`}
                     >
                       <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />

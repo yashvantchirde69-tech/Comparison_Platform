@@ -81,7 +81,7 @@ export const NotificationCenter: React.FC = () => {
         aria-label={`Notifications${unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount} unread)` : ''}`}
         aria-expanded={open}
         title="Notifications & Activity"
-        className="relative h-10 w-10 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+        className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
       >
         <Bell className="h-4 w-4" />
         {unreadNotificationsCount > 0 && (

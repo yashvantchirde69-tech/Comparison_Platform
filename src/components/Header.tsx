@@ -27,12 +27,12 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-[#E2E8F0] dark:border-slate-800/90 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-8">
         {/* Zone 1: Single-line Brand wordmark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="text-xl font-bold font-display tracking-tight text-[#172554] dark:text-white hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="text-lg sm:text-xl font-bold font-display tracking-tight text-[#172554] dark:text-white hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           MyPlatform
         </button>
@@ -66,7 +66,7 @@ export const Header: React.FC = () => {
         </nav>
 
         {/* Zone 3: Notifications + Theme switch + 1 primary action */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <NotificationCenter />
 
           <button
@@ -74,7 +74,7 @@ export const Header: React.FC = () => {
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             title={theme === 'light' ? 'Dark mode' : 'Light mode'}
-            className="h-10 w-10 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="h-9 w-9 sm:h-10 sm:w-10 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           </button>
@@ -83,7 +83,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => handleNav('account')}
-              className="h-10 px-4 text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-9 sm:h-10 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Account
             </button>
@@ -91,7 +91,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="h-10 px-4 text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-9 sm:h-10 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Sign In
             </button>
@@ -102,7 +102,7 @@ export const Header: React.FC = () => {
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileOpen}
-            className="md:hidden h-10 w-10 flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-100 cursor-pointer"
+            className="md:hidden h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-slate-100 cursor-pointer shrink-0"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
