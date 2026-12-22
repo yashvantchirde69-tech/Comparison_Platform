@@ -825,7 +825,7 @@ export const AdminDashboard: React.FC = () => {
                       Category Architecture Directory ({CATEGORIES.length} Categories)
                     </h3>
                     <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
-                      Every category uses a dedicated spec schema. Click + Add on any category to publish a verified listing directly.
+                      Live Firestore counts only. Categories with 0 Firestore listings automatically display local DEMO DATA publicly until you publish a verified listing.
                     </p>
                   </div>
                 </div>

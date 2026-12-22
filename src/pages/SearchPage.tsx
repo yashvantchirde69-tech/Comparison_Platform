@@ -465,7 +465,7 @@ export const SearchPage: React.FC = () => {
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B] dark:text-slate-400 min-w-0">
                           <BrandMark name={item.brandOrProvider} size="xs" />
-                          <span className="truncate">{item.brandOrProvider} · {cat.shortName}</span>
+                          <span className="truncate">{item.brandOrProvider} · {cat.shortName}{item.isDemo ? ' · Demo Data' : ''}</span>
                         </span>
                       </div>
                       <button

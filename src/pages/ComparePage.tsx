@@ -327,6 +327,19 @@ export const ComparePage: React.FC = () => {
         </div>
       )}
 
+      {/* Demo Data Notice */}
+      {categoryItems.length > 0 && categoryItems.some((i) => i.isDemo) && (
+        <div className="flex items-start gap-3 px-4 py-3 bg-[#EFF6FF] dark:bg-blue-950/30 border border-[#BFDBFE] dark:border-blue-900/60 rounded-xl text-xs text-[#1E40AF] dark:text-blue-200 leading-relaxed">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <p>
+            <span className="font-semibold">DEMO DATA:</span>{' '}
+            {categoryItems.every((i) => i.isDemo)
+              ? 'Showing illustrative sample listings for demonstration and comparison testing. Always verify real prices, rates, specs, and terms with official providers.'
+              : 'Some listings below carry DEMO DATA labels for demonstration purposes. Always verify real prices, rates, specs, and terms with official providers.'}
+          </p>
+        </div>
+      )}
+
       {/* Side-by-Side Comparison Matrix */}
       {(catalogLoading || categoryItems.length > 0) && (
       <section id="comparison-matrix" className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
@@ -661,24 +674,30 @@ export const ComparePage: React.FC = () => {
         </div>
 
         <div className="mt-4 pt-4 border-t border-[#E2E8F0] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-xs text-[#64748B] dark:text-slate-400">
-            <label htmlFor="price-cap" className="whitespace-nowrap">
-              Max Price:{' '}
-              <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-white">
-                {maxPrice > 0 ? formatINR(maxPrice) : 'Any'}
-              </span>
-            </label>
-            <input
-              id="price-cap"
-              type="range"
-              min={0}
-              max={categoryMaxPrice}
-              step={Math.max(100, Math.round(categoryMaxPrice / 40))}
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="flex-1 sm:flex-none sm:w-40 min-w-0 accent-[#2563EB]"
-            />
-          </div>
+          {categoryMaxPrice > 0 ? (
+            <div className="flex items-center gap-3 text-xs text-[#64748B] dark:text-slate-400">
+              <label htmlFor="price-cap" className="whitespace-nowrap">
+                Max Price:{' '}
+                <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-white">
+                  {maxPrice > 0 ? formatINR(maxPrice) : 'Any'}
+                </span>
+              </label>
+              <input
+                id="price-cap"
+                type="range"
+                min={0}
+                max={categoryMaxPrice}
+                step={Math.max(100, Math.round(categoryMaxPrice / 40))}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="flex-1 sm:flex-none sm:w-40 min-w-0 accent-[#2563EB]"
+              />
+            </div>
+          ) : (
+            <div className="text-xs text-[#64748B] dark:text-slate-400">
+              No upfront price cap applies to listings in this category.
+            </div>
+          )}
           <div className="flex items-center gap-4 text-xs">
             <span className="text-[#64748B] dark:text-slate-400 font-mono tabular-nums">
               Showing {filteredItems.length} of {categoryItems.length}

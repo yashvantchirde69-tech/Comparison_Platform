@@ -17,6 +17,7 @@ import { db } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import { CATEGORIES } from '../data/categories';
 import { DEMO_CATALOG_ITEMS, DEMO_OTT_TITLES, DEMO_PROVIDERS, DEFAULT_SITE_SETTINGS } from '../data/demoCatalog';
+import { EXTENDED_DEMO_CATALOG_ITEMS } from '../data/extendedDemoCatalog';
 import { slugifyId } from '../lib/validation';
 import type {
   AdminLog,
@@ -33,19 +34,25 @@ import type {
   WatchlistEntry,
 } from '../types';
 
+const ALL_DEMO_CATALOG_ITEMS: CatalogItem[] = [...DEMO_CATALOG_ITEMS, ...EXTENDED_DEMO_CATALOG_ITEMS];
+
 export async function fetchPublishedCatalog(): Promise<{ items: CatalogItem[]; fromFirestore: boolean }> {
   const path = 'catalogItems';
   try {
     const q = query(collection(db, path), where('isPublished', '==', true), limit(150));
     const snap = await getDocs(q);
     if (snap.empty) {
-      return { items: DEMO_CATALOG_ITEMS, fromFirestore: false };
+      return { items: ALL_DEMO_CATALOG_ITEMS, fromFirestore: false };
     }
     const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CatalogItem, 'id'>) }));
-    return { items, fromFirestore: true };
+    const coveredSlugs = new Set(items.map((i) => i.categorySlug));
+    const fallbackForEmptyCategories = EXTENDED_DEMO_CATALOG_ITEMS.filter(
+      (d) => !coveredSlugs.has(d.categorySlug)
+    );
+    return { items: [...items, ...fallbackForEmptyCategories], fromFirestore: true };
   } catch (err) {
     console.warn('Catalog fallback to local DEMO DATA:', err);
-    return { items: DEMO_CATALOG_ITEMS, fromFirestore: false };
+    return { items: ALL_DEMO_CATALOG_ITEMS, fromFirestore: false };
   }
 }
 

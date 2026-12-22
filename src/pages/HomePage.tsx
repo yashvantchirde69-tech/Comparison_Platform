@@ -502,7 +502,9 @@ export const HomePage: React.FC = () => {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {displayedCats.map((cat) => {
-                  const count = catalogItems.filter((i) => i.categorySlug === cat.slug).length;
+                  const catItems = catalogItems.filter((i) => i.categorySlug === cat.slug);
+                  const count = catItems.length;
+                  const allDemo = count > 0 && catItems.every((i) => i.isDemo);
                   return (
                     <button
                       key={cat.slug}
@@ -519,7 +521,9 @@ export const HomePage: React.FC = () => {
                       </div>
                       <p className="text-xs font-medium text-[#2563EB] dark:text-blue-400 mt-4 font-mono tabular-nums inline-flex items-center gap-1">
                         <span>
-                          {count > 0 ? `${count} ${count === 1 ? 'listing' : 'listings'}` : 'Ready · Schema active'}
+                          {count > 0
+                            ? `${count} ${count === 1 ? 'listing' : 'listings'}${allDemo ? ' · Demo' : ''}`
+                            : 'Ready · Schema active'}
                         </span>
                         <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
                       </p>
